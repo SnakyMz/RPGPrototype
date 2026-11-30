@@ -54,12 +54,12 @@ public class Player : MonoBehaviour
     void Update()
     {
         GetInputs();
-        HandleParkour();
+        Jump();
 
         if (inAction) return;
 
         GroundCheck();
-        Movement();
+        Move();
         Dodge();
     }
 
@@ -74,16 +74,17 @@ public class Player : MonoBehaviour
         Vector3 origin = transform.position + Vector3.up * controller.radius;
         float reach = controller.stepOffset + 0.1f;
         onGround = Physics.SphereCast(origin, controller.radius * 0.9f, Vector3.down, out _, reach, groundMask, QueryTriggerInteraction.Ignore);
+
+        if (onGround && verticalVelocity < 0f) verticalVelocity = -2f;
+        else verticalVelocity += Physics.gravity.y * Time.deltaTime;
         animator.SetBool("Grounded", onGround);
     }
 
-    void Movement()
+    void Move()
     {
         Vector3 moveDirection = new Vector3(moveInput.x, 0, moveInput.y);
         Quaternion lookRotation = Quaternion.AngleAxis(cameraTransform.eulerAngles.y, Vector3.up);
         lookDirection = lookRotation * moveDirection;
-        if (onGround && verticalVelocity < 0f) verticalVelocity = -2f;
-        else verticalVelocity += Physics.gravity.y * Time.deltaTime;
         Vector3 velocity = lookDirection + Vector3.up * verticalVelocity;
 
         animator.SetFloat("Side", isSprinting ? moveInput.x * 2 : moveInput.x, 0.1f, Time.deltaTime);
@@ -122,9 +123,7 @@ public class Player : MonoBehaviour
 
             // keep gravity working while dodging
             GroundCheck();
-            verticalVelocity = onGround ? -2f : verticalVelocity + Physics.gravity.y * Time.deltaTime;
             delta += Vector3.up * verticalVelocity * Time.deltaTime;
-
             controller.Move(delta);
             yield return null;
         }
@@ -132,7 +131,7 @@ public class Player : MonoBehaviour
         inAction = false;
     }
 
-    void HandleParkour()
+    void Jump()
     {
         if (inputs.Jump.WasPerformedThisFrame())
         {
