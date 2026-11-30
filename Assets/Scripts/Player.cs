@@ -78,6 +78,7 @@ public class Player : MonoBehaviour
 
     void ToggleCamera()
     {
+        // Toggling Camera between FPP & TPP
         if (inputs.Camera.WasPerformedThisFrame())
         {
             isFPP = !isFPP;
@@ -89,10 +90,12 @@ public class Player : MonoBehaviour
 
     void GroundCheck()
     {
+        // Doing ground checks using SphereCast below the feet
         Vector3 origin = transform.position + Vector3.up * controller.radius;
         float reach = controller.stepOffset + 0.1f;
         onGround = Physics.SphereCast(origin, controller.radius * 0.9f, Vector3.down, out _, reach, groundMask, QueryTriggerInteraction.Ignore);
 
+        // Adding Gravity and animating fall
         if (onGround && verticalVelocity < 0f) verticalVelocity = -2f;
         else verticalVelocity += Physics.gravity.y * Time.deltaTime;
         animator.SetBool("Grounded", onGround);
@@ -100,16 +103,25 @@ public class Player : MonoBehaviour
 
     void Move()
     {
+        // Calculating input and camera for movement
         Vector3 moveDirection = new Vector3(moveInput.x, 0, moveInput.y);
         Quaternion lookRotation = Quaternion.AngleAxis(cameraTransform.eulerAngles.y, Vector3.up);
         lookDirection = lookRotation * moveDirection;
         Vector3 velocity = lookDirection + Vector3.up * verticalVelocity;
-
-        animator.SetFloat("Side", isSprinting ? moveInput.x * 2 : moveInput.x, 0.1f, Time.deltaTime);
-        animator.SetFloat("Forward", isSprinting ? moveInput.y * 2 : moveInput.y, 0.1f, Time.deltaTime);
         float speed = isSprinting ? sprintSpeed : moveSpeed;
         controller.Move(velocity * speed * Time.deltaTime);
 
+        // Stopping animation based on controller velocity for stopping walking against objects
+        Vector3 actualVelocity = controller.velocity;
+        actualVelocity.y = 0;
+        float freedom = lookDirection.magnitude > 0f ? Mathf.Clamp01(actualVelocity.magnitude / lookDirection.magnitude) : 1f;
+        float mult = (isSprinting ? 2f : 1f) * freedom;
+
+        // Playing animations
+        animator.SetFloat("Side", moveInput.x * mult, 0.1f, Time.deltaTime);
+        animator.SetFloat("Forward", moveInput.y * mult, 0.1f, Time.deltaTime);
+
+        // Character Rotation based on input and camera
         if (moveInput.magnitude > 0 || isFPP)
         {
             transform.rotation = Quaternion.Slerp(transform.rotation, lookRotation, rotateSpeed * Time.deltaTime);
@@ -118,12 +130,14 @@ public class Player : MonoBehaviour
 
     void Dodge()
     {
+        // Only Dodging based on direction
         if (inputs.Dodge.WasPerformedThisFrame() && moveInput.magnitude != 0)
         {
             StartCoroutine(DodgeRoutine(lookDirection));
         }
     }
 
+    // Preventing player actions while dodging
     IEnumerator DodgeRoutine(Vector3 direction)
     {
         inAction = true;
@@ -187,6 +201,7 @@ public class Player : MonoBehaviour
         return false;
     }
 
+    // Preventing player actions while parkour
     IEnumerator PlayParkourAction(ParkourActionSO action, Vector3 position, Quaternion targetRotation, float fadeTime = 0.1f)
     {
         inAction = true;
