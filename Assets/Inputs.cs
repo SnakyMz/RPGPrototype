@@ -163,12 +163,22 @@ public partial class @Inputs: IInputActionCollection2, IDisposable
                     ""priority"": 0
                 },
                 {
-                    ""name"": ""Dodge&Sprint"",
+                    ""name"": ""Dodge"",
                     ""type"": ""Button"",
                     ""id"": ""86caa5be-da19-40d1-810e-bf5ab512238c"",
                     ""expectedControlType"": """",
                     ""processors"": """",
-                    ""interactions"": """",
+                    ""interactions"": ""Tap"",
+                    ""initialStateCheck"": false,
+                    ""priority"": 0
+                },
+                {
+                    ""name"": ""Sprint"",
+                    ""type"": ""Button"",
+                    ""id"": ""3f1ab99e-943e-493c-a9a5-43a65917b21f"",
+                    ""expectedControlType"": """",
+                    ""processors"": """",
+                    ""interactions"": ""Hold"",
                     ""initialStateCheck"": false,
                     ""priority"": 0
                 },
@@ -213,7 +223,7 @@ public partial class @Inputs: IInputActionCollection2, IDisposable
                     ""priority"": 0
                 },
                 {
-                    ""name"": ""Melee&Light"",
+                    ""name"": ""MeleeTorch"",
                     ""type"": ""Button"",
                     ""id"": ""2776c80d-3c14-4091-8c56-d04ced07a2b0"",
                     ""expectedControlType"": """",
@@ -223,7 +233,7 @@ public partial class @Inputs: IInputActionCollection2, IDisposable
                     ""priority"": 0
                 },
                 {
-                    ""name"": ""Ranged&Item"",
+                    ""name"": ""RangedEdible"",
                     ""type"": ""Button"",
                     ""id"": ""b7230bb6-fc9b-4f52-8b25-f5e19cb2c2ba"",
                     ""expectedControlType"": """",
@@ -435,7 +445,7 @@ public partial class @Inputs: IInputActionCollection2, IDisposable
                     ""interactions"": """",
                     ""processors"": """",
                     ""groups"": ""Gamepad"",
-                    ""action"": ""Ranged&Item"",
+                    ""action"": ""RangedEdible"",
                     ""isComposite"": false,
                     ""isPartOfComposite"": false
                 },
@@ -446,7 +456,7 @@ public partial class @Inputs: IInputActionCollection2, IDisposable
                     ""interactions"": """",
                     ""processors"": """",
                     ""groups"": ""Keyboard&Mouse"",
-                    ""action"": ""Ranged&Item"",
+                    ""action"": ""RangedEdible"",
                     ""isComposite"": false,
                     ""isPartOfComposite"": false
                 },
@@ -501,7 +511,7 @@ public partial class @Inputs: IInputActionCollection2, IDisposable
                     ""interactions"": """",
                     ""processors"": """",
                     ""groups"": ""Gamepad"",
-                    ""action"": ""Melee&Light"",
+                    ""action"": ""MeleeTorch"",
                     ""isComposite"": false,
                     ""isPartOfComposite"": false
                 },
@@ -512,7 +522,7 @@ public partial class @Inputs: IInputActionCollection2, IDisposable
                     ""interactions"": """",
                     ""processors"": """",
                     ""groups"": ""Keyboard&Mouse"",
-                    ""action"": ""Melee&Light"",
+                    ""action"": ""MeleeTorch"",
                     ""isComposite"": false,
                     ""isPartOfComposite"": false
                 },
@@ -611,7 +621,7 @@ public partial class @Inputs: IInputActionCollection2, IDisposable
                     ""interactions"": """",
                     ""processors"": """",
                     ""groups"": """",
-                    ""action"": ""Dodge&Sprint"",
+                    ""action"": ""Dodge"",
                     ""isComposite"": false,
                     ""isPartOfComposite"": false
                 },
@@ -622,7 +632,29 @@ public partial class @Inputs: IInputActionCollection2, IDisposable
                     ""interactions"": """",
                     ""processors"": """",
                     ""groups"": """",
-                    ""action"": ""Dodge&Sprint"",
+                    ""action"": ""Dodge"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""79d0344d-ddfd-4341-a054-32fe33800243"",
+                    ""path"": ""<Gamepad>/rightShoulder"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""Sprint"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""3fd28880-e7eb-4510-81a3-8547a71ba9d7"",
+                    ""path"": ""<Keyboard>/leftShift"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""Sprint"",
                     ""isComposite"": false,
                     ""isPartOfComposite"": false
                 },
@@ -1174,13 +1206,14 @@ public partial class @Inputs: IInputActionCollection2, IDisposable
         m_Player_Move = m_Player.FindAction("Move", throwIfNotFound: true);
         m_Player_Stealth = m_Player.FindAction("Stealth", throwIfNotFound: true);
         m_Player_Weapon = m_Player.FindAction("Weapon", throwIfNotFound: true);
-        m_Player_DodgeSprint = m_Player.FindAction("Dodge&Sprint", throwIfNotFound: true);
+        m_Player_Dodge = m_Player.FindAction("Dodge", throwIfNotFound: true);
+        m_Player_Sprint = m_Player.FindAction("Sprint", throwIfNotFound: true);
         m_Player_Spell = m_Player.FindAction("Spell", throwIfNotFound: true);
         m_Player_Ability = m_Player.FindAction("Ability", throwIfNotFound: true);
         m_Player_Interact = m_Player.FindAction("Interact", throwIfNotFound: true);
         m_Player_Jump = m_Player.FindAction("Jump", throwIfNotFound: true);
-        m_Player_MeleeLight = m_Player.FindAction("Melee&Light", throwIfNotFound: true);
-        m_Player_RangedItem = m_Player.FindAction("Ranged&Item", throwIfNotFound: true);
+        m_Player_MeleeTorch = m_Player.FindAction("MeleeTorch", throwIfNotFound: true);
+        m_Player_RangedEdible = m_Player.FindAction("RangedEdible", throwIfNotFound: true);
         m_Player_Quick1 = m_Player.FindAction("Quick1", throwIfNotFound: true);
         m_Player_Quick2 = m_Player.FindAction("Quick2", throwIfNotFound: true);
         m_Player_Quick3 = m_Player.FindAction("Quick3", throwIfNotFound: true);
@@ -1283,13 +1316,14 @@ public partial class @Inputs: IInputActionCollection2, IDisposable
     private readonly InputAction m_Player_Move;
     private readonly InputAction m_Player_Stealth;
     private readonly InputAction m_Player_Weapon;
-    private readonly InputAction m_Player_DodgeSprint;
+    private readonly InputAction m_Player_Dodge;
+    private readonly InputAction m_Player_Sprint;
     private readonly InputAction m_Player_Spell;
     private readonly InputAction m_Player_Ability;
     private readonly InputAction m_Player_Interact;
     private readonly InputAction m_Player_Jump;
-    private readonly InputAction m_Player_MeleeLight;
-    private readonly InputAction m_Player_RangedItem;
+    private readonly InputAction m_Player_MeleeTorch;
+    private readonly InputAction m_Player_RangedEdible;
     private readonly InputAction m_Player_Quick1;
     private readonly InputAction m_Player_Quick2;
     private readonly InputAction m_Player_Quick3;
@@ -1334,9 +1368,13 @@ public partial class @Inputs: IInputActionCollection2, IDisposable
         /// </summary>
         public InputAction @Weapon => m_Wrapper.m_Player_Weapon;
         /// <summary>
-        /// Provides access to the underlying input action "Player/DodgeSprint".
+        /// Provides access to the underlying input action "Player/Dodge".
         /// </summary>
-        public InputAction @DodgeSprint => m_Wrapper.m_Player_DodgeSprint;
+        public InputAction @Dodge => m_Wrapper.m_Player_Dodge;
+        /// <summary>
+        /// Provides access to the underlying input action "Player/Sprint".
+        /// </summary>
+        public InputAction @Sprint => m_Wrapper.m_Player_Sprint;
         /// <summary>
         /// Provides access to the underlying input action "Player/Spell".
         /// </summary>
@@ -1354,13 +1392,13 @@ public partial class @Inputs: IInputActionCollection2, IDisposable
         /// </summary>
         public InputAction @Jump => m_Wrapper.m_Player_Jump;
         /// <summary>
-        /// Provides access to the underlying input action "Player/MeleeLight".
+        /// Provides access to the underlying input action "Player/MeleeTorch".
         /// </summary>
-        public InputAction @MeleeLight => m_Wrapper.m_Player_MeleeLight;
+        public InputAction @MeleeTorch => m_Wrapper.m_Player_MeleeTorch;
         /// <summary>
-        /// Provides access to the underlying input action "Player/RangedItem".
+        /// Provides access to the underlying input action "Player/RangedEdible".
         /// </summary>
-        public InputAction @RangedItem => m_Wrapper.m_Player_RangedItem;
+        public InputAction @RangedEdible => m_Wrapper.m_Player_RangedEdible;
         /// <summary>
         /// Provides access to the underlying input action "Player/Quick1".
         /// </summary>
@@ -1424,9 +1462,12 @@ public partial class @Inputs: IInputActionCollection2, IDisposable
             @Weapon.started += instance.OnWeapon;
             @Weapon.performed += instance.OnWeapon;
             @Weapon.canceled += instance.OnWeapon;
-            @DodgeSprint.started += instance.OnDodgeSprint;
-            @DodgeSprint.performed += instance.OnDodgeSprint;
-            @DodgeSprint.canceled += instance.OnDodgeSprint;
+            @Dodge.started += instance.OnDodge;
+            @Dodge.performed += instance.OnDodge;
+            @Dodge.canceled += instance.OnDodge;
+            @Sprint.started += instance.OnSprint;
+            @Sprint.performed += instance.OnSprint;
+            @Sprint.canceled += instance.OnSprint;
             @Spell.started += instance.OnSpell;
             @Spell.performed += instance.OnSpell;
             @Spell.canceled += instance.OnSpell;
@@ -1439,12 +1480,12 @@ public partial class @Inputs: IInputActionCollection2, IDisposable
             @Jump.started += instance.OnJump;
             @Jump.performed += instance.OnJump;
             @Jump.canceled += instance.OnJump;
-            @MeleeLight.started += instance.OnMeleeLight;
-            @MeleeLight.performed += instance.OnMeleeLight;
-            @MeleeLight.canceled += instance.OnMeleeLight;
-            @RangedItem.started += instance.OnRangedItem;
-            @RangedItem.performed += instance.OnRangedItem;
-            @RangedItem.canceled += instance.OnRangedItem;
+            @MeleeTorch.started += instance.OnMeleeTorch;
+            @MeleeTorch.performed += instance.OnMeleeTorch;
+            @MeleeTorch.canceled += instance.OnMeleeTorch;
+            @RangedEdible.started += instance.OnRangedEdible;
+            @RangedEdible.performed += instance.OnRangedEdible;
+            @RangedEdible.canceled += instance.OnRangedEdible;
             @Quick1.started += instance.OnQuick1;
             @Quick1.performed += instance.OnQuick1;
             @Quick1.canceled += instance.OnQuick1;
@@ -1489,9 +1530,12 @@ public partial class @Inputs: IInputActionCollection2, IDisposable
             @Weapon.started -= instance.OnWeapon;
             @Weapon.performed -= instance.OnWeapon;
             @Weapon.canceled -= instance.OnWeapon;
-            @DodgeSprint.started -= instance.OnDodgeSprint;
-            @DodgeSprint.performed -= instance.OnDodgeSprint;
-            @DodgeSprint.canceled -= instance.OnDodgeSprint;
+            @Dodge.started -= instance.OnDodge;
+            @Dodge.performed -= instance.OnDodge;
+            @Dodge.canceled -= instance.OnDodge;
+            @Sprint.started -= instance.OnSprint;
+            @Sprint.performed -= instance.OnSprint;
+            @Sprint.canceled -= instance.OnSprint;
             @Spell.started -= instance.OnSpell;
             @Spell.performed -= instance.OnSpell;
             @Spell.canceled -= instance.OnSpell;
@@ -1504,12 +1548,12 @@ public partial class @Inputs: IInputActionCollection2, IDisposable
             @Jump.started -= instance.OnJump;
             @Jump.performed -= instance.OnJump;
             @Jump.canceled -= instance.OnJump;
-            @MeleeLight.started -= instance.OnMeleeLight;
-            @MeleeLight.performed -= instance.OnMeleeLight;
-            @MeleeLight.canceled -= instance.OnMeleeLight;
-            @RangedItem.started -= instance.OnRangedItem;
-            @RangedItem.performed -= instance.OnRangedItem;
-            @RangedItem.canceled -= instance.OnRangedItem;
+            @MeleeTorch.started -= instance.OnMeleeTorch;
+            @MeleeTorch.performed -= instance.OnMeleeTorch;
+            @MeleeTorch.canceled -= instance.OnMeleeTorch;
+            @RangedEdible.started -= instance.OnRangedEdible;
+            @RangedEdible.performed -= instance.OnRangedEdible;
+            @RangedEdible.canceled -= instance.OnRangedEdible;
             @Quick1.started -= instance.OnQuick1;
             @Quick1.performed -= instance.OnQuick1;
             @Quick1.canceled -= instance.OnQuick1;
@@ -1811,12 +1855,19 @@ public partial class @Inputs: IInputActionCollection2, IDisposable
         /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
         void OnWeapon(InputAction.CallbackContext context);
         /// <summary>
-        /// Method invoked when associated input action "Dodge&Sprint" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+        /// Method invoked when associated input action "Dodge" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
         /// </summary>
         /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
         /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
         /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
-        void OnDodgeSprint(InputAction.CallbackContext context);
+        void OnDodge(InputAction.CallbackContext context);
+        /// <summary>
+        /// Method invoked when associated input action "Sprint" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+        /// </summary>
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+        void OnSprint(InputAction.CallbackContext context);
         /// <summary>
         /// Method invoked when associated input action "Spell" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
         /// </summary>
@@ -1846,19 +1897,19 @@ public partial class @Inputs: IInputActionCollection2, IDisposable
         /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
         void OnJump(InputAction.CallbackContext context);
         /// <summary>
-        /// Method invoked when associated input action "Melee&Light" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+        /// Method invoked when associated input action "MeleeTorch" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
         /// </summary>
         /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
         /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
         /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
-        void OnMeleeLight(InputAction.CallbackContext context);
+        void OnMeleeTorch(InputAction.CallbackContext context);
         /// <summary>
-        /// Method invoked when associated input action "Ranged&Item" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+        /// Method invoked when associated input action "RangedEdible" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
         /// </summary>
         /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
         /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
         /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
-        void OnRangedItem(InputAction.CallbackContext context);
+        void OnRangedEdible(InputAction.CallbackContext context);
         /// <summary>
         /// Method invoked when associated input action "Quick1" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
         /// </summary>

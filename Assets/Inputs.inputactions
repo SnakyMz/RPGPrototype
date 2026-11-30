@@ -77,12 +77,22 @@
                     "priority": 0
                 },
                 {
-                    "name": "Dodge&Sprint",
+                    "name": "Dodge",
                     "type": "Button",
                     "id": "86caa5be-da19-40d1-810e-bf5ab512238c",
                     "expectedControlType": "",
                     "processors": "",
-                    "interactions": "",
+                    "interactions": "Tap",
+                    "initialStateCheck": false,
+                    "priority": 0
+                },
+                {
+                    "name": "Sprint",
+                    "type": "Button",
+                    "id": "3f1ab99e-943e-493c-a9a5-43a65917b21f",
+                    "expectedControlType": "",
+                    "processors": "",
+                    "interactions": "Hold",
                     "initialStateCheck": false,
                     "priority": 0
                 },
@@ -127,7 +137,7 @@
                     "priority": 0
                 },
                 {
-                    "name": "Melee&Light",
+                    "name": "MeleeTorch",
                     "type": "Button",
                     "id": "2776c80d-3c14-4091-8c56-d04ced07a2b0",
                     "expectedControlType": "",
@@ -137,7 +147,7 @@
                     "priority": 0
                 },
                 {
-                    "name": "Ranged&Item",
+                    "name": "RangedEdible",
                     "type": "Button",
                     "id": "b7230bb6-fc9b-4f52-8b25-f5e19cb2c2ba",
                     "expectedControlType": "",
@@ -349,7 +359,7 @@
                     "interactions": "",
                     "processors": "",
                     "groups": "Gamepad",
-                    "action": "Ranged&Item",
+                    "action": "RangedEdible",
                     "isComposite": false,
                     "isPartOfComposite": false
                 },
@@ -360,7 +370,7 @@
                     "interactions": "",
                     "processors": "",
                     "groups": "Keyboard&Mouse",
-                    "action": "Ranged&Item",
+                    "action": "RangedEdible",
                     "isComposite": false,
                     "isPartOfComposite": false
                 },
@@ -415,7 +425,7 @@
                     "interactions": "",
                     "processors": "",
                     "groups": "Gamepad",
-                    "action": "Melee&Light",
+                    "action": "MeleeTorch",
                     "isComposite": false,
                     "isPartOfComposite": false
                 },
@@ -426,7 +436,7 @@
                     "interactions": "",
                     "processors": "",
                     "groups": "Keyboard&Mouse",
-                    "action": "Melee&Light",
+                    "action": "MeleeTorch",
                     "isComposite": false,
                     "isPartOfComposite": false
                 },
@@ -525,7 +535,7 @@
                     "interactions": "",
                     "processors": "",
                     "groups": "",
-                    "action": "Dodge&Sprint",
+                    "action": "Dodge",
                     "isComposite": false,
                     "isPartOfComposite": false
                 },
@@ -536,7 +546,29 @@
                     "interactions": "",
                     "processors": "",
                     "groups": "",
-                    "action": "Dodge&Sprint",
+                    "action": "Dodge",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "79d0344d-ddfd-4341-a054-32fe33800243",
+                    "path": "<Gamepad>/rightShoulder",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "Sprint",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "3fd28880-e7eb-4510-81a3-8547a71ba9d7",
+                    "path": "<Keyboard>/leftShift",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "Sprint",
                     "isComposite": false,
                     "isPartOfComposite": false
                 },
