@@ -1,8 +1,13 @@
 using System.Collections;
+using Unity.Cinemachine;
 using UnityEngine;
 
 public class Player : MonoBehaviour
 {
+    [Header("Camera Settings")]
+    [SerializeField] CinemachineCamera fppCamera;
+    [SerializeField] CinemachineCamera tppCamera;
+
     [Header("Movement Settings")]
     [SerializeField] float moveSpeed = 4;
     [SerializeField] float sprintSpeed = 8;
@@ -53,6 +58,7 @@ public class Player : MonoBehaviour
     // Update is called once per frame
     void Update()
     {
+        ToggleCamera();
         GetInputs();
         Jump();
 
@@ -63,10 +69,22 @@ public class Player : MonoBehaviour
         Dodge();
     }
 
+    // Getting inputs
     void GetInputs()
     {
         moveInput = inputs.Move.ReadValue<Vector2>();
         isSprinting = inputs.Sprint.IsPressed() && moveInput.y >= 0.5f;
+    }
+
+    void ToggleCamera()
+    {
+        if (inputs.Camera.WasPerformedThisFrame())
+        {
+            isFPP = !isFPP;
+            fppCamera.Priority = isFPP ? 2 : 1;
+            tppCamera.Priority = isFPP ? 1 : 2;
+        }
+
     }
 
     void GroundCheck()
@@ -161,7 +179,7 @@ public class Player : MonoBehaviour
             float height = heightHit.point.y - transform.position.y;
             if (height >= parkourAction.minHeight && height < parkourAction.maxHeight)
             {
-                StartCoroutine(PlayParkourAction(parkourAction.name, heightHit.point, targetRotation, parkourAction.matchBodyPart, parkourAction.weightMaskVector, parkourAction.matchStartTime, parkourAction.matchTargetTime));
+                StartCoroutine(PlayParkourAction(parkourAction, heightHit.point, targetRotation));
                 return true;
             }
         }
@@ -169,7 +187,7 @@ public class Player : MonoBehaviour
         return false;
     }
 
-    IEnumerator PlayParkourAction(string stateName, Vector3 position, Quaternion targetRotation, AvatarTarget bodyPart, Vector3 weightMaskVector, float matchStart, float matchEnd, bool isClimb = false, float fadeTime = 0.1f)
+    IEnumerator PlayParkourAction(ParkourActionSO action, Vector3 position, Quaternion targetRotation, float fadeTime = 0.1f)
     {
         inAction = true;
         animator.applyRootMotion = true;
@@ -177,7 +195,7 @@ public class Player : MonoBehaviour
 
         try
         {
-            animator.CrossFadeInFixedTime(stateName, fadeTime);
+            animator.CrossFadeInFixedTime(action.name, fadeTime);
             yield return null; // let the Animator begin the transition
 
             float duration = animator.GetNextAnimatorStateInfo(0).length;
@@ -191,8 +209,7 @@ public class Player : MonoBehaviour
                 // MatchTarget is ignored while a transition is in progress
                 if (!matched && !animator.IsInTransition(0))
                 {
-                    position = isClimb ? position + new Vector3(0.3f, 0, 0) : position;
-                    animator.MatchTarget(position, targetRotation, bodyPart, new MatchTargetWeightMask(weightMaskVector, 0f), matchStart, matchEnd);
+                    animator.MatchTarget(position, targetRotation, action.matchBodyPart, new MatchTargetWeightMask(action.weightMaskVector, 0f), action.matchStartTime, action.matchTargetTime);
                     matched = true;
                 }
                 yield return null;
