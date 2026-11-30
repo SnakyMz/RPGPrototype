@@ -4,7 +4,8 @@ using UnityEngine;
 public class Player : MonoBehaviour
 {
     [Header("Movement Settings")]
-    [SerializeField] float moveSpeed = 3;
+    [SerializeField] float moveSpeed = 5;
+    [SerializeField] float sprintSpeed = 10;
     [SerializeField] float rotateSpeed = 10;
     [SerializeField] float jumpHeight = 3;
     [SerializeField] LayerMask groundMask;
@@ -26,6 +27,7 @@ public class Player : MonoBehaviour
 
     bool isFPP = false;
     bool onGround;
+    bool isSprinting;
     bool inAction;
 
     void Awake()
@@ -57,6 +59,7 @@ public class Player : MonoBehaviour
     void GetInputs()
     {
         moveInput = inputs.Move.ReadValue<Vector2>();
+        isSprinting = inputs.DodgeSprint.IsPressed() && moveInput.y >= 0.5f;
     }
 
     void GroundCheck()
@@ -69,15 +72,16 @@ public class Player : MonoBehaviour
 
     void Movement()
     {
-        Vector3 moveDirection = new Vector3(moveInput.x, 0, moveInput.y).normalized;
+        Vector3 moveDirection = new Vector3(moveInput.x, 0, moveInput.y);
         Quaternion lookRotation = Quaternion.AngleAxis(cameraTransform.eulerAngles.y, Vector3.up);
         Vector3 lookDirection = lookRotation * moveDirection;
         verticalVelocity = onGround ? verticalVelocity : verticalVelocity + Physics.gravity.y * Time.deltaTime;
         Vector3 velocity = lookDirection + Vector3.up * verticalVelocity;
 
-        animator.SetFloat("Side", moveInput.x, 0.1f, Time.deltaTime);
-        animator.SetFloat("Forward", moveInput.y, 0.1f, Time.deltaTime);
-        controller.Move(velocity * moveSpeed * Time.deltaTime);
+        animator.SetFloat("Side", isSprinting ? moveInput.x * 2 : moveInput.x, 0.1f, Time.deltaTime);
+        animator.SetFloat("Forward", isSprinting ? moveInput.y * 2 : moveInput.y, 0.1f, Time.deltaTime);
+        float speed = isSprinting ? sprintSpeed : moveSpeed;
+        controller.Move(velocity * speed * Time.deltaTime);
 
         if (moveInput.magnitude > 0 || isFPP)
         {
