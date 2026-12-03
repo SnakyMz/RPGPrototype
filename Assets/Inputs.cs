@@ -216,29 +216,49 @@ public partial class @Inputs: IInputActionCollection2, IDisposable
                     ""name"": ""Jump"",
                     ""type"": ""Button"",
                     ""id"": ""f1ba0d36-48eb-4cd5-b651-1c94a6531f70"",
-                    ""expectedControlType"": ""Button"",
+                    ""expectedControlType"": """",
                     ""processors"": """",
                     ""interactions"": """",
                     ""initialStateCheck"": false,
                     ""priority"": 0
                 },
                 {
-                    ""name"": ""MeleeTorch"",
+                    ""name"": ""Melee"",
                     ""type"": ""Button"",
                     ""id"": ""2776c80d-3c14-4091-8c56-d04ced07a2b0"",
                     ""expectedControlType"": """",
                     ""processors"": """",
-                    ""interactions"": """",
+                    ""interactions"": ""Tap"",
                     ""initialStateCheck"": false,
                     ""priority"": 0
                 },
                 {
-                    ""name"": ""RangedEdible"",
+                    ""name"": ""Light"",
+                    ""type"": ""Button"",
+                    ""id"": ""66980ae6-f2d8-4238-8ddd-e6deec0a0c74"",
+                    ""expectedControlType"": """",
+                    ""processors"": """",
+                    ""interactions"": ""Hold"",
+                    ""initialStateCheck"": false,
+                    ""priority"": 0
+                },
+                {
+                    ""name"": ""Ranged"",
                     ""type"": ""Button"",
                     ""id"": ""b7230bb6-fc9b-4f52-8b25-f5e19cb2c2ba"",
                     ""expectedControlType"": """",
                     ""processors"": """",
-                    ""interactions"": """",
+                    ""interactions"": ""Tap"",
+                    ""initialStateCheck"": false,
+                    ""priority"": 0
+                },
+                {
+                    ""name"": ""Item"",
+                    ""type"": ""Button"",
+                    ""id"": ""7cb53812-cabf-4485-9aad-d7664ec1b364"",
+                    ""expectedControlType"": """",
+                    ""processors"": """",
+                    ""interactions"": ""Hold"",
                     ""initialStateCheck"": false,
                     ""priority"": 0
                 },
@@ -445,7 +465,7 @@ public partial class @Inputs: IInputActionCollection2, IDisposable
                     ""interactions"": """",
                     ""processors"": """",
                     ""groups"": ""Gamepad"",
-                    ""action"": ""RangedEdible"",
+                    ""action"": ""Ranged"",
                     ""isComposite"": false,
                     ""isPartOfComposite"": false
                 },
@@ -456,7 +476,29 @@ public partial class @Inputs: IInputActionCollection2, IDisposable
                     ""interactions"": """",
                     ""processors"": """",
                     ""groups"": ""Keyboard&Mouse"",
-                    ""action"": ""RangedEdible"",
+                    ""action"": ""Ranged"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""9a5b1c83-5e20-4e86-89a9-4fc868d36e12"",
+                    ""path"": ""<Gamepad>/buttonEast"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": ""Gamepad"",
+                    ""action"": ""Item"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""2e45adaf-af6e-4f13-961f-9a0b4ff29bd0"",
+                    ""path"": ""<Keyboard>/r"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": ""Keyboard&Mouse"",
+                    ""action"": ""Item"",
                     ""isComposite"": false,
                     ""isPartOfComposite"": false
                 },
@@ -511,7 +553,7 @@ public partial class @Inputs: IInputActionCollection2, IDisposable
                     ""interactions"": """",
                     ""processors"": """",
                     ""groups"": ""Gamepad"",
-                    ""action"": ""MeleeTorch"",
+                    ""action"": ""Melee"",
                     ""isComposite"": false,
                     ""isPartOfComposite"": false
                 },
@@ -522,7 +564,29 @@ public partial class @Inputs: IInputActionCollection2, IDisposable
                     ""interactions"": """",
                     ""processors"": """",
                     ""groups"": ""Keyboard&Mouse"",
-                    ""action"": ""MeleeTorch"",
+                    ""action"": ""Melee"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""e4cb0992-7614-4b63-8370-c6c65e3f55ae"",
+                    ""path"": ""<Gamepad>/buttonNorth"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": ""Gamepad"",
+                    ""action"": ""Light"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""8e42b413-67bf-4bf1-a3ab-37662a5091c0"",
+                    ""path"": ""<Keyboard>/q"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": ""Keyboard&Mouse"",
+                    ""action"": ""Light"",
                     ""isComposite"": false,
                     ""isPartOfComposite"": false
                 },
@@ -1212,8 +1276,10 @@ public partial class @Inputs: IInputActionCollection2, IDisposable
         m_Player_Ability = m_Player.FindAction("Ability", throwIfNotFound: true);
         m_Player_Interact = m_Player.FindAction("Interact", throwIfNotFound: true);
         m_Player_Jump = m_Player.FindAction("Jump", throwIfNotFound: true);
-        m_Player_MeleeTorch = m_Player.FindAction("MeleeTorch", throwIfNotFound: true);
-        m_Player_RangedEdible = m_Player.FindAction("RangedEdible", throwIfNotFound: true);
+        m_Player_Melee = m_Player.FindAction("Melee", throwIfNotFound: true);
+        m_Player_Light = m_Player.FindAction("Light", throwIfNotFound: true);
+        m_Player_Ranged = m_Player.FindAction("Ranged", throwIfNotFound: true);
+        m_Player_Item = m_Player.FindAction("Item", throwIfNotFound: true);
         m_Player_Quick1 = m_Player.FindAction("Quick1", throwIfNotFound: true);
         m_Player_Quick2 = m_Player.FindAction("Quick2", throwIfNotFound: true);
         m_Player_Quick3 = m_Player.FindAction("Quick3", throwIfNotFound: true);
@@ -1322,8 +1388,10 @@ public partial class @Inputs: IInputActionCollection2, IDisposable
     private readonly InputAction m_Player_Ability;
     private readonly InputAction m_Player_Interact;
     private readonly InputAction m_Player_Jump;
-    private readonly InputAction m_Player_MeleeTorch;
-    private readonly InputAction m_Player_RangedEdible;
+    private readonly InputAction m_Player_Melee;
+    private readonly InputAction m_Player_Light;
+    private readonly InputAction m_Player_Ranged;
+    private readonly InputAction m_Player_Item;
     private readonly InputAction m_Player_Quick1;
     private readonly InputAction m_Player_Quick2;
     private readonly InputAction m_Player_Quick3;
@@ -1392,13 +1460,21 @@ public partial class @Inputs: IInputActionCollection2, IDisposable
         /// </summary>
         public InputAction @Jump => m_Wrapper.m_Player_Jump;
         /// <summary>
-        /// Provides access to the underlying input action "Player/MeleeTorch".
+        /// Provides access to the underlying input action "Player/Melee".
         /// </summary>
-        public InputAction @MeleeTorch => m_Wrapper.m_Player_MeleeTorch;
+        public InputAction @Melee => m_Wrapper.m_Player_Melee;
         /// <summary>
-        /// Provides access to the underlying input action "Player/RangedEdible".
+        /// Provides access to the underlying input action "Player/Light".
         /// </summary>
-        public InputAction @RangedEdible => m_Wrapper.m_Player_RangedEdible;
+        public InputAction @Light => m_Wrapper.m_Player_Light;
+        /// <summary>
+        /// Provides access to the underlying input action "Player/Ranged".
+        /// </summary>
+        public InputAction @Ranged => m_Wrapper.m_Player_Ranged;
+        /// <summary>
+        /// Provides access to the underlying input action "Player/Item".
+        /// </summary>
+        public InputAction @Item => m_Wrapper.m_Player_Item;
         /// <summary>
         /// Provides access to the underlying input action "Player/Quick1".
         /// </summary>
@@ -1480,12 +1556,18 @@ public partial class @Inputs: IInputActionCollection2, IDisposable
             @Jump.started += instance.OnJump;
             @Jump.performed += instance.OnJump;
             @Jump.canceled += instance.OnJump;
-            @MeleeTorch.started += instance.OnMeleeTorch;
-            @MeleeTorch.performed += instance.OnMeleeTorch;
-            @MeleeTorch.canceled += instance.OnMeleeTorch;
-            @RangedEdible.started += instance.OnRangedEdible;
-            @RangedEdible.performed += instance.OnRangedEdible;
-            @RangedEdible.canceled += instance.OnRangedEdible;
+            @Melee.started += instance.OnMelee;
+            @Melee.performed += instance.OnMelee;
+            @Melee.canceled += instance.OnMelee;
+            @Light.started += instance.OnLight;
+            @Light.performed += instance.OnLight;
+            @Light.canceled += instance.OnLight;
+            @Ranged.started += instance.OnRanged;
+            @Ranged.performed += instance.OnRanged;
+            @Ranged.canceled += instance.OnRanged;
+            @Item.started += instance.OnItem;
+            @Item.performed += instance.OnItem;
+            @Item.canceled += instance.OnItem;
             @Quick1.started += instance.OnQuick1;
             @Quick1.performed += instance.OnQuick1;
             @Quick1.canceled += instance.OnQuick1;
@@ -1548,12 +1630,18 @@ public partial class @Inputs: IInputActionCollection2, IDisposable
             @Jump.started -= instance.OnJump;
             @Jump.performed -= instance.OnJump;
             @Jump.canceled -= instance.OnJump;
-            @MeleeTorch.started -= instance.OnMeleeTorch;
-            @MeleeTorch.performed -= instance.OnMeleeTorch;
-            @MeleeTorch.canceled -= instance.OnMeleeTorch;
-            @RangedEdible.started -= instance.OnRangedEdible;
-            @RangedEdible.performed -= instance.OnRangedEdible;
-            @RangedEdible.canceled -= instance.OnRangedEdible;
+            @Melee.started -= instance.OnMelee;
+            @Melee.performed -= instance.OnMelee;
+            @Melee.canceled -= instance.OnMelee;
+            @Light.started -= instance.OnLight;
+            @Light.performed -= instance.OnLight;
+            @Light.canceled -= instance.OnLight;
+            @Ranged.started -= instance.OnRanged;
+            @Ranged.performed -= instance.OnRanged;
+            @Ranged.canceled -= instance.OnRanged;
+            @Item.started -= instance.OnItem;
+            @Item.performed -= instance.OnItem;
+            @Item.canceled -= instance.OnItem;
             @Quick1.started -= instance.OnQuick1;
             @Quick1.performed -= instance.OnQuick1;
             @Quick1.canceled -= instance.OnQuick1;
@@ -1897,19 +1985,33 @@ public partial class @Inputs: IInputActionCollection2, IDisposable
         /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
         void OnJump(InputAction.CallbackContext context);
         /// <summary>
-        /// Method invoked when associated input action "MeleeTorch" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+        /// Method invoked when associated input action "Melee" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
         /// </summary>
         /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
         /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
         /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
-        void OnMeleeTorch(InputAction.CallbackContext context);
+        void OnMelee(InputAction.CallbackContext context);
         /// <summary>
-        /// Method invoked when associated input action "RangedEdible" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+        /// Method invoked when associated input action "Light" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
         /// </summary>
         /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
         /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
         /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
-        void OnRangedEdible(InputAction.CallbackContext context);
+        void OnLight(InputAction.CallbackContext context);
+        /// <summary>
+        /// Method invoked when associated input action "Ranged" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+        /// </summary>
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+        void OnRanged(InputAction.CallbackContext context);
+        /// <summary>
+        /// Method invoked when associated input action "Item" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+        /// </summary>
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+        void OnItem(InputAction.CallbackContext context);
         /// <summary>
         /// Method invoked when associated input action "Quick1" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
         /// </summary>

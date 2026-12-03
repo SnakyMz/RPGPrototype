@@ -27,6 +27,18 @@ public class Player : MonoBehaviour
     [SerializeField] float environmentRayHeightLength = 5f;
     [SerializeField] ParkourActionSO[] parkourActions;
 
+    [Header("Swimming")]
+    [SerializeField] float swimSpeed = 3.5f;
+    [SerializeField] float acceleration = 4f;
+    [SerializeField] float turnSpeed = 8f;
+
+    [Header("Water depth thresholds (metres, measured from feet)")]
+    [SerializeField] float swimDepth = 1.3f;   // start/stop swimming when water this deep
+    [SerializeField] float floatOffset = 1.3f;  // feet this far below surface while floating
+
+    public bool IsSwimming { get; private set; }
+    public WaterVolume CurrentWater { get; private set; }
+
     Inputs.PlayerActions inputs;
     CharacterController controller;
     Animator animator;
@@ -34,6 +46,7 @@ public class Player : MonoBehaviour
 
     Vector2 moveInput;
     Vector3 lookDirection;
+    Vector3 swimVelocity;
     float verticalVelocity;
 
     bool isFPP = false;
@@ -62,11 +75,28 @@ public class Player : MonoBehaviour
         GetInputs();
         Jump();
 
-        if (inAction) return;
+        UpdateState();
+        if (IsSwimming) Swim();
+
+        if (inAction || IsSwimming) return;
 
         GroundCheck();
         Move();
         Dodge();
+    }
+
+    void OnTriggerEnter(Collider other)
+    {
+        if (other.TryGetComponent(out WaterVolume w)) CurrentWater = w;
+    }
+
+    void OnTriggerExit(Collider other)
+    {
+        if (other.TryGetComponent(out WaterVolume w) && w == CurrentWater)
+        {
+            CurrentWater = null;
+            SetSwimming(false);
+        }
     }
 
     // Getting inputs
@@ -85,7 +115,6 @@ public class Player : MonoBehaviour
             fppCamera.Priority = isFPP ? 2 : 1;
             tppCamera.Priority = isFPP ? 1 : 2;
         }
-
     }
 
     void GroundCheck()
@@ -235,6 +264,53 @@ public class Player : MonoBehaviour
             animator.applyRootMotion = false;
             controller.enabled = true;
             inAction = false;
+        }
+    }
+
+    void UpdateState()
+    {
+        if (CurrentWater == null) return;
+
+        float surface = CurrentWater.GetSurfaceY(transform.position);
+        float depth = surface - transform.position.y;   // feet to surface
+
+        if (!IsSwimming && depth > swimDepth) SetSwimming(true);
+        else if (IsSwimming && depth < swimDepth) SetSwimming(false);
+    }
+
+    void SetSwimming(bool value)
+    {
+        if (IsSwimming == value) return;
+        animator.SetBool("Swimming", value);
+        IsSwimming = value;
+        if (value) swimVelocity = Vector3.zero; // drop any fall/walk momentum
+    }
+
+    void Swim()
+    {
+
+        // Skyrim style: camera forward is NOT flattened, so pitch = dive/rise
+        Vector3 dir = cameraTransform.forward * moveInput.y + cameraTransform.right * moveInput.x;
+
+        Vector3 target = dir * swimSpeed;
+        swimVelocity = Vector3.Lerp(swimVelocity, target, acceleration * Time.deltaTime);
+
+        // Don't let the player rise out of the water
+        float surface = CurrentWater.GetSurfaceY(transform.position);
+        float maxY = surface - floatOffset;
+        float dt = Mathf.Max(Time.deltaTime, 0.0001f);
+        float allowedVy = Mathf.Max((maxY - transform.position.y) / dt, -swimSpeed);
+        swimVelocity.y = Mathf.Min(swimVelocity.y, allowedVy);
+
+        controller.Move(swimVelocity * Time.deltaTime);
+        animator.SetFloat("Forward", dir.magnitude, 0.1f, Time.deltaTime);
+
+        // Face the horizontal swim direction (matters for third person)
+        Vector3 flat = new Vector3(swimVelocity.x, 0f, swimVelocity.z);
+        if (flat.sqrMagnitude > 0.05f)
+        {
+            Quaternion look = Quaternion.LookRotation(flat);
+            transform.rotation = Quaternion.Slerp(transform.rotation, look, turnSpeed * Time.deltaTime);
         }
     }
 }
