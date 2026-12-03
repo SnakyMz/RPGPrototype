@@ -288,7 +288,6 @@ public class Player : MonoBehaviour
 
     void Swim()
     {
-
         // Skyrim style: camera forward is NOT flattened, so pitch = dive/rise
         Vector3 dir = cameraTransform.forward * moveInput.y + cameraTransform.right * moveInput.x;
 
@@ -303,12 +302,11 @@ public class Player : MonoBehaviour
         swimVelocity.y = Mathf.Min(swimVelocity.y, allowedVy);
 
         controller.Move(swimVelocity * Time.deltaTime);
-        animator.SetFloat("Forward", dir.magnitude, 0.1f, Time.deltaTime);
+        animator.SetFloat("Forward", moveInput.y, 0.1f, Time.deltaTime);
 
-        // Face the horizontal swim direction (matters for third person)
-        Vector3 flat = new Vector3(swimVelocity.x, 0f, swimVelocity.z);
-        if (flat.sqrMagnitude > 0.05f)
+        if (moveInput.magnitude > 0 || isFPP)
         {
+            Vector3 flat = Vector3.ProjectOnPlane(cameraTransform.forward, Vector3.up);
             Quaternion look = Quaternion.LookRotation(flat);
             transform.rotation = Quaternion.Slerp(transform.rotation, look, turnSpeed * Time.deltaTime);
         }
