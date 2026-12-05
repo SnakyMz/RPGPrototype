@@ -2,6 +2,13 @@ using System.Collections;
 using Unity.Cinemachine;
 using UnityEngine;
 
+public enum MotionState
+{
+    Grounded,
+    Airborne,
+    Swimming
+}
+
 public class Player : MonoBehaviour
 {
     [Header("Camera Settings")]
@@ -17,7 +24,6 @@ public class Player : MonoBehaviour
 
     [Header("Dodge")]
     [SerializeField] float dodgeDistance = 5f;
-    [SerializeField] float dodgeDuration = 1f;   // match your clip length
     [SerializeField] AnimationCurve dodgeCurve = AnimationCurve.EaseInOut(0, 0, 1, 1);
 
     [Header("Parkour Settings")]
@@ -28,17 +34,11 @@ public class Player : MonoBehaviour
     [SerializeField] ParkourActionSO[] parkourActions;
 
     [Header("Swimming")]
-    [SerializeField] float swimSpeed = 3.5f;
-    [SerializeField] float acceleration = 4f;
-    [SerializeField] float turnSpeed = 8f;
-
-    [Header("Water depth thresholds (metres, measured from feet)")]
     [SerializeField] float swimDepth = 1.3f;   // start/stop swimming when water this deep
-    [SerializeField] float floatOffset = 1.3f;  // feet this far below surface while floating
 
-    public bool IsSwimming { get; private set; }
-    public WaterVolume CurrentWater { get; private set; }
+    MotionState motionState = MotionState.Grounded;
 
+    WaterVolume currentWater;
     Inputs.PlayerActions inputs;
     CharacterController controller;
     Animator animator;
@@ -50,7 +50,6 @@ public class Player : MonoBehaviour
     float verticalVelocity;
 
     bool isFPP = false;
-    bool onGround;
     bool isSprinting;
     bool inAction;
 
@@ -58,7 +57,7 @@ public class Player : MonoBehaviour
     {
         inputs = InputManager.Inputs.Player;
         controller = GetComponent<CharacterController>();
-        animator = GetComponentInChildren<Animator>();
+        animator = GetComponent<Animator>();
         cameraTransform = Camera.main.transform;
     }
 
@@ -73,29 +72,40 @@ public class Player : MonoBehaviour
     {
         ToggleCamera();
         GetInputs();
-        Jump();
+        CheckState();
 
-        UpdateState();
-        if (IsSwimming) Swim();
+        if (inAction) return;
 
-        if (inAction || IsSwimming) return;
+        switch (motionState)
+        {
+            case MotionState.Grounded:
+                Move();
+                Dodge();
+                Parkour();
+                break;
 
-        GroundCheck();
-        Move();
-        Dodge();
+            case MotionState.Airborne:
+                Move();
+                Parkour();
+                break;
+
+            case MotionState.Swimming:
+                Swim();
+                break;
+        }
     }
 
     void OnTriggerEnter(Collider other)
     {
-        if (other.TryGetComponent(out WaterVolume w)) CurrentWater = w;
+        if (other.TryGetComponent(out WaterVolume w)) currentWater = w;
     }
 
     void OnTriggerExit(Collider other)
     {
-        if (other.TryGetComponent(out WaterVolume w) && w == CurrentWater)
+        if (other.TryGetComponent(out WaterVolume w) && w == currentWater)
         {
-            CurrentWater = null;
-            SetSwimming(false);
+            currentWater = null;
+            ChangeState(MotionState.Grounded);
         }
     }
 
@@ -117,15 +127,60 @@ public class Player : MonoBehaviour
         }
     }
 
-    void GroundCheck()
+    void ChangeState(MotionState newState)
     {
+        if (motionState == newState) return;
+
+        // State Exit
+        switch (motionState)
+        {
+            case MotionState.Swimming:
+                animator.SetBool("Swimming", false);
+                break;
+        }
+
+        // Applying new State
+        motionState = newState;
+
+        // State Enter
+        switch (newState)
+        {
+            case MotionState.Grounded:
+                animator.SetBool("Grounded", true);
+                break;
+
+            case MotionState.Airborne:
+                animator.SetBool("Grounded", false);
+                break;
+
+            case MotionState.Swimming:
+                animator.SetBool("Swimming", true);
+                swimVelocity = Vector3.zero; // drop any fall/walk momentum
+                break;
+        }
+    }
+
+    void CheckState()
+    {
+        if (currentWater != null)
+        {
+            float surface = currentWater.GetSurfaceY(transform.position);
+            float depth = surface - transform.position.y;   // feet to surface
+
+            if (motionState is not MotionState.Swimming && depth > swimDepth) ChangeState(MotionState.Swimming);
+            else if (motionState is MotionState.Swimming && depth < swimDepth) ChangeState(MotionState.Grounded);
+        }
+
+        if (motionState is MotionState.Swimming) return;
+
         // Doing ground checks using SphereCast below the feet
         Vector3 origin = transform.position + Vector3.up * controller.radius;
         float reach = controller.stepOffset + 0.1f;
-        onGround = Physics.SphereCast(origin, controller.radius * 0.9f, Vector3.down, out _, reach, groundMask, QueryTriggerInteraction.Ignore);
+        bool onGround = Physics.SphereCast(origin, controller.radius * 0.9f, Vector3.down, out _, reach, groundMask, QueryTriggerInteraction.Ignore);
+        motionState = onGround ? MotionState.Grounded : MotionState.Airborne;
 
         // Adding Gravity and animating fall
-        if (onGround && verticalVelocity < 0f) verticalVelocity = -2f;
+        if (motionState is MotionState.Grounded && verticalVelocity < 0f) verticalVelocity = -2f;
         else verticalVelocity += Physics.gravity.y * Time.deltaTime;
         animator.SetBool("Grounded", onGround);
     }
@@ -174,16 +229,15 @@ public class Player : MonoBehaviour
 
         float elapsed = 0f;
         float lastProgress = 0f;
+        float duration = animator.GetCurrentAnimatorStateInfo(0).length;
 
-        while (elapsed < dodgeDuration)
+        while (elapsed < duration)
         {
             elapsed += Time.deltaTime;
-            float progress = dodgeCurve.Evaluate(Mathf.Clamp01(elapsed / dodgeDuration));
+            float progress = dodgeCurve.Evaluate(Mathf.Clamp01(elapsed / duration));
             Vector3 delta = direction * (dodgeDistance * (progress - lastProgress));
             lastProgress = progress;
 
-            // keep gravity working while dodging
-            GroundCheck();
             delta += Vector3.up * verticalVelocity * Time.deltaTime;
             controller.Move(delta);
             yield return null;
@@ -192,11 +246,11 @@ public class Player : MonoBehaviour
         inAction = false;
     }
 
-    void Jump()
+    void Parkour()
     {
         if (inputs.Jump.WasPerformedThisFrame())
         {
-            if (!TryParkour() && onGround)
+            if (!TryParkour() && motionState is MotionState.Grounded)
             {
                 animator.SetTrigger("Jump");
                 verticalVelocity = Mathf.Sqrt(-Physics.gravity.y * jumpHeight);
@@ -267,48 +321,23 @@ public class Player : MonoBehaviour
         }
     }
 
-    void UpdateState()
-    {
-        if (CurrentWater == null) return;
-
-        float surface = CurrentWater.GetSurfaceY(transform.position);
-        float depth = surface - transform.position.y;   // feet to surface
-
-        if (!IsSwimming && depth > swimDepth) SetSwimming(true);
-        else if (IsSwimming && depth < swimDepth) SetSwimming(false);
-    }
-
-    void SetSwimming(bool value)
-    {
-        if (IsSwimming == value) return;
-        animator.SetBool("Swimming", value);
-        IsSwimming = value;
-        if (value) swimVelocity = Vector3.zero; // drop any fall/walk momentum
-    }
-
     void Swim()
     {
         // Skyrim style: camera forward is NOT flattened, so pitch = dive/rise
-        Vector3 dir = cameraTransform.forward * moveInput.y + cameraTransform.right * moveInput.x;
-
-        Vector3 target = dir * swimSpeed;
-        swimVelocity = Vector3.Lerp(swimVelocity, target, acceleration * Time.deltaTime);
+        swimVelocity = (cameraTransform.forward * moveInput.y + cameraTransform.right * moveInput.x) * moveSpeed;
 
         // Don't let the player rise out of the water
-        float surface = CurrentWater.GetSurfaceY(transform.position);
-        float maxY = surface - floatOffset;
-        float dt = Mathf.Max(Time.deltaTime, 0.0001f);
-        float allowedVy = Mathf.Max((maxY - transform.position.y) / dt, -swimSpeed);
-        swimVelocity.y = Mathf.Min(swimVelocity.y, allowedVy);
+        float surface = currentWater.GetSurfaceY(transform.position) - swimDepth;
+        float allowedVelocity = Mathf.Max((surface - transform.position.y) / Time.deltaTime, -moveSpeed);
+        swimVelocity.y = Mathf.Min(swimVelocity.y, allowedVelocity);
 
         controller.Move(swimVelocity * Time.deltaTime);
         animator.SetFloat("Forward", moveInput.y, 0.1f, Time.deltaTime);
 
         if (moveInput.magnitude > 0 || isFPP)
         {
-            Vector3 flat = Vector3.ProjectOnPlane(cameraTransform.forward, Vector3.up);
-            Quaternion look = Quaternion.LookRotation(flat);
-            transform.rotation = Quaternion.Slerp(transform.rotation, look, turnSpeed * Time.deltaTime);
+            Quaternion lookRotation = Quaternion.AngleAxis(cameraTransform.eulerAngles.y, Vector3.up);
+            transform.rotation = Quaternion.Slerp(transform.rotation, lookRotation, rotateSpeed * Time.deltaTime);
         }
     }
 }

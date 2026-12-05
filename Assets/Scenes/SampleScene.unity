@@ -4326,7 +4326,6 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 1
   dodgeDistance: 5
-  dodgeDuration: 1
   dodgeCurve:
     serializedVersion: 2
     m_Curve:
@@ -4360,11 +4359,7 @@ MonoBehaviour:
   parkourActions:
   - {fileID: 11400000, guid: 2781405a57d276a4b947bea9ac044097, type: 2}
   - {fileID: 11400000, guid: e98b6097af5301545b0664e639cc0018, type: 2}
-  swimSpeed: 3.5
-  acceleration: 4
-  turnSpeed: 8
   swimDepth: 1.3
-  floatOffset: 1.3
 --- !u!143 &5866666019849689602
 CharacterController:
   m_ObjectHideFlags: 0
@@ -4384,7 +4379,7 @@ CharacterController:
   m_Enabled: 1
   serializedVersion: 3
   m_Height: 1.7
-  m_Radius: 0.4
+  m_Radius: 0.35
   m_SlopeLimit: 45
   m_StepOffset: 0.3
   m_SkinWidth: 0.08
