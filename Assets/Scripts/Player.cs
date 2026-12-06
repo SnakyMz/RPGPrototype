@@ -1,6 +1,7 @@
 using System.Collections;
 using Unity.Cinemachine;
 using UnityEngine;
+using UnityEngine.UI;
 
 public enum MotionState
 {
@@ -19,10 +20,11 @@ public class Player : MonoBehaviour
     [SerializeField] float moveSpeed = 4;
     [SerializeField] float sprintSpeed = 8;
     [SerializeField] float rotateSpeed = 10;
+    [SerializeField] float swimDepth = 1.3f;   // start/stop swimming when water this deep
     [SerializeField] float jumpHeight = 1;
     [SerializeField] LayerMask groundMask;
 
-    [Header("Dodge")]
+    [Header("Dodge Settings")]
     [SerializeField] float dodgeDistance = 5f;
     [SerializeField] AnimationCurve dodgeCurve = AnimationCurve.EaseInOut(0, 0, 1, 1);
 
@@ -33,8 +35,13 @@ public class Player : MonoBehaviour
     [SerializeField] float environmentRayHeightLength = 5f;
     [SerializeField] ParkourActionSO[] parkourActions;
 
-    [Header("Swimming")]
-    [SerializeField] float swimDepth = 1.3f;   // start/stop swimming when water this deep
+    [Header("Attributes")]
+    [SerializeField] int startingMaxStamina = 30;
+    [SerializeField] Image staminaBar;
+    [SerializeField] float sprintStaminaCost = 1f;
+    [SerializeField] float underwaterStaminaCost = 2f;
+    [SerializeField] float dodgeStaminaCost = 3f;
+
 
     MotionState motionState = MotionState.Grounded;
 
@@ -48,6 +55,7 @@ public class Player : MonoBehaviour
     Vector3 lookDirection;
     Vector3 swimVelocity;
     float verticalVelocity;
+    float currentStamina;
 
     bool isFPP = false;
     bool isSprinting;
@@ -64,7 +72,7 @@ public class Player : MonoBehaviour
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
     {
-
+        currentStamina = startingMaxStamina;
     }
 
     // Update is called once per frame
@@ -113,7 +121,7 @@ public class Player : MonoBehaviour
     void GetInputs()
     {
         moveInput = inputs.Move.ReadValue<Vector2>();
-        isSprinting = inputs.Sprint.IsPressed() && moveInput.y >= 0.5f;
+        isSprinting = inputs.Sprint.IsPressed() && moveInput.y >= 0.5f && currentStamina > 0;
     }
 
     void ToggleCamera()
@@ -168,10 +176,18 @@ public class Player : MonoBehaviour
             float depth = surface - transform.position.y;   // feet to surface
 
             if (motionState is not MotionState.Swimming && depth > swimDepth) ChangeState(MotionState.Swimming);
-            else if (motionState is MotionState.Swimming && depth < swimDepth) ChangeState(MotionState.Grounded);
+            else if (motionState is MotionState.Swimming && depth < swimDepth)
+            {
+                ChangeState(MotionState.Grounded);
+                UpdateStamina(1 * Time.deltaTime);
+            }
+            else if (motionState is MotionState.Swimming && depth > 1.5) UpdateStamina(-underwaterStaminaCost * Time.deltaTime);
         }
 
         if (motionState is MotionState.Swimming) return;
+
+        if (isSprinting) UpdateStamina(-sprintStaminaCost * Time.deltaTime);
+        else UpdateStamina(1 * Time.deltaTime);
 
         // Doing ground checks using SphereCast below the feet
         Vector3 origin = transform.position + Vector3.up * controller.radius;
@@ -212,12 +228,33 @@ public class Player : MonoBehaviour
         }
     }
 
+    void Swim()
+    {
+        // Skyrim style: camera forward is NOT flattened, so pitch = dive/rise
+        swimVelocity = (cameraTransform.forward * moveInput.y + cameraTransform.right * moveInput.x) * moveSpeed;
+
+        // Don't let the player rise out of the water
+        float surface = currentWater.GetSurfaceY(transform.position) - swimDepth;
+        float allowedVelocity = Mathf.Max((surface - transform.position.y) / Time.deltaTime, -moveSpeed);
+        swimVelocity.y = Mathf.Min(swimVelocity.y, allowedVelocity);
+
+        controller.Move(swimVelocity * Time.deltaTime);
+        animator.SetFloat("Forward", moveInput.y, 0.1f, Time.deltaTime);
+
+        if (moveInput.magnitude > 0 || isFPP)
+        {
+            Quaternion lookRotation = Quaternion.AngleAxis(cameraTransform.eulerAngles.y, Vector3.up);
+            transform.rotation = Quaternion.Slerp(transform.rotation, lookRotation, rotateSpeed * Time.deltaTime);
+        }
+    }
+
     void Dodge()
     {
         // Only Dodging based on direction
-        if (inputs.Dodge.WasPerformedThisFrame() && moveInput.magnitude != 0)
+        if (inputs.Dodge.WasPerformedThisFrame() && moveInput.magnitude != 0 && currentStamina > dodgeStaminaCost)
         {
             StartCoroutine(DodgeRoutine(lookDirection));
+            UpdateStamina(-dodgeStaminaCost);
         }
     }
 
@@ -321,23 +358,11 @@ public class Player : MonoBehaviour
         }
     }
 
-    void Swim()
+    // Attributes update
+    void UpdateStamina(float amount)
     {
-        // Skyrim style: camera forward is NOT flattened, so pitch = dive/rise
-        swimVelocity = (cameraTransform.forward * moveInput.y + cameraTransform.right * moveInput.x) * moveSpeed;
-
-        // Don't let the player rise out of the water
-        float surface = currentWater.GetSurfaceY(transform.position) - swimDepth;
-        float allowedVelocity = Mathf.Max((surface - transform.position.y) / Time.deltaTime, -moveSpeed);
-        swimVelocity.y = Mathf.Min(swimVelocity.y, allowedVelocity);
-
-        controller.Move(swimVelocity * Time.deltaTime);
-        animator.SetFloat("Forward", moveInput.y, 0.1f, Time.deltaTime);
-
-        if (moveInput.magnitude > 0 || isFPP)
-        {
-            Quaternion lookRotation = Quaternion.AngleAxis(cameraTransform.eulerAngles.y, Vector3.up);
-            transform.rotation = Quaternion.Slerp(transform.rotation, lookRotation, rotateSpeed * Time.deltaTime);
-        }
+        currentStamina += amount;
+        if (currentStamina > startingMaxStamina) currentStamina = startingMaxStamina;
+        staminaBar.fillAmount = currentStamina / startingMaxStamina;
     }
 }
