@@ -4957,11 +4957,16 @@ MonoBehaviour:
   parkourActions:
   - {fileID: 11400000, guid: 2781405a57d276a4b947bea9ac044097, type: 2}
   - {fileID: 11400000, guid: e98b6097af5301545b0664e639cc0018, type: 2}
-  startingMaxStamina: 10
+  maxHealth: 30
+  healthBar: {fileID: 1061309396}
+  maxStamina: 30
   staminaBar: {fileID: 1109110433}
+  staminaRegeneration: 1
   sprintStaminaCost: 1
+  swimStaminaCost: 1
   underwaterStaminaCost: 2
   dodgeStaminaCost: 3
+  parkourStaminaCost: 2
 --- !u!143 &5866666019849689602
 CharacterController:
   m_ObjectHideFlags: 0
