@@ -131,7 +131,7 @@ GameObject:
   - component: {fileID: 16402853}
   - component: {fileID: 16402852}
   - component: {fileID: 16402851}
-  m_Layer: 0
+  m_Layer: 8
   m_Name: Ground
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -246,7 +246,7 @@ GameObject:
   - component: {fileID: 45444719}
   - component: {fileID: 45444718}
   - component: {fileID: 45444717}
-  m_Layer: 0
+  m_Layer: 8
   m_Name: Plane
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -2467,7 +2467,7 @@ GameObject:
   - component: {fileID: 696196876}
   - component: {fileID: 696196879}
   - component: {fileID: 696196878}
-  m_Layer: 0
+  m_Layer: 4
   m_Name: Surface
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -4427,7 +4427,7 @@ GameObject:
   - component: {fileID: 1353525759}
   - component: {fileID: 1353525758}
   - component: {fileID: 1353525757}
-  m_Layer: 0
+  m_Layer: 8
   m_Name: Ground (1)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -7538,11 +7538,14 @@ MonoBehaviour:
   moveSpeed: 4
   sprintSpeed: 8
   rotateSpeed: 10
-  swimDepth: 1.3
   jumpHeight: 1
   groundMask:
     serializedVersion: 2
-    m_Bits: 1
+    m_Bits: 257
+  swimEnterDepth: 1.3
+  swimExitDepth: 1.2
+  swimFloatOffset: 1.3
+  underwaterDepth: 1.5
   dodgeDistance: 5
   dodgeCurve:
     serializedVersion: 2

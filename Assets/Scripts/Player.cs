@@ -28,9 +28,14 @@ public class Player : MonoBehaviour
     [SerializeField] float moveSpeed = 4;
     [SerializeField] float sprintSpeed = 8;
     [SerializeField] float rotateSpeed = 10;
-    [SerializeField] float swimDepth = 1.3f;   // start/stop swimming when water this deep
     [SerializeField] float jumpHeight = 1;
     [SerializeField] LayerMask groundMask;
+
+    [Header("Swim Settings")]
+    [SerializeField] float swimEnterDepth = 1.3f;   // start swimming when water is deeper than this
+    [SerializeField] float swimExitDepth = 0.9f;    // stop swimming when shallower than this
+    [SerializeField] float swimFloatOffset = 1.3f;  // feet this far below surface while floating
+    [SerializeField] float underwaterDepth = 1.5f;  // deeper than this costs more stamina
 
     [Header("Dodge Settings")]
     [SerializeField] float dodgeDistance = 5f;
@@ -55,7 +60,6 @@ public class Player : MonoBehaviour
     [SerializeField] float dodgeStaminaCost = 3f;
     [SerializeField] float parkourStaminaCost = 2f;
 
-
     MotionState motionState = MotionState.Grounded;
     IInteractable interactable;
     WaterVolume currentWater;
@@ -73,8 +77,15 @@ public class Player : MonoBehaviour
 
     bool isFPP = false;
     bool isCrouching = false;
-    bool isSprinting;
-    bool inAction;
+    bool isSprinting = false;
+    bool inAction = false;
+
+    void OnValidate()
+    {
+        // Floating must stay deeper than the exit depth, or you'd flicker out of swimming
+        if (swimFloatOffset <= swimExitDepth) swimFloatOffset = swimExitDepth + 0.1f;
+        if (swimEnterDepth < swimExitDepth) swimEnterDepth = swimExitDepth;
+    }
 
     void Awake()
     {
@@ -84,22 +95,25 @@ public class Player : MonoBehaviour
         cameraTransform = Camera.main.transform;
     }
 
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
     {
         InputManager.SetMode(InputMode.Player);
         interactionText.text = string.Empty;
         health = maxHealth;
         stamina = maxStamina;
+        UpdateHealth(0);
+        UpdateStamina(0);
     }
 
-    // Update is called once per frame
     void Update()
     {
         ToggleCamera();
         GetInputs();
-        CheckState();
-        Aim();
+
+        UpdateState();      // decides Grounded / Airborne / Swimming
+        ApplyGravity();
+        HandleStamina();
+        UpdateInteraction();
 
         if (inAction) return;
 
@@ -123,7 +137,8 @@ public class Player : MonoBehaviour
         }
     }
 
-    // Getting inputs
+    // ---------------------------------------------------------------- Input
+
     void GetInputs()
     {
         moveInput = inputs.Move.ReadValue<Vector2>();
@@ -132,7 +147,6 @@ public class Player : MonoBehaviour
 
     void ToggleCamera()
     {
-        // Toggling Camera between FPP & TPP
         if (inputs.Camera.WasPerformedThisFrame())
         {
             isFPP = !isFPP;
@@ -141,11 +155,45 @@ public class Player : MonoBehaviour
         }
     }
 
+    // ---------------------------------------------------------------- State
+
+    // Single place that decides the state. Always goes through ChangeState.
+    void UpdateState()
+    {
+        MotionState next;
+
+        if (ShouldSwim()) next = MotionState.Swimming;
+        else next = IsOnGround() ? MotionState.Grounded : MotionState.Airborne;
+
+        ChangeState(next);
+    }
+
+    float GetWaterDepth()
+    {
+        if (currentWater == null) return 0f;
+        return currentWater.GetSurfaceY(transform.position) - transform.position.y;   // feet to surface
+    }
+
+    // Hysteresis: enter deeper than we exit, so the boundary doesn't flicker
+    bool ShouldSwim()
+    {
+        if (currentWater == null) return false;
+        float depth = GetWaterDepth();
+        return motionState == MotionState.Swimming ? depth > swimExitDepth : depth > swimEnterDepth;
+    }
+
+    bool IsOnGround()
+    {
+        Vector3 origin = transform.position + Vector3.up * controller.radius;
+        float reach = controller.stepOffset + 0.1f;
+        return Physics.SphereCast(origin, controller.radius * 0.9f, Vector3.down, out _, reach, groundMask, QueryTriggerInteraction.Ignore);
+    }
+
     void ChangeState(MotionState newState)
     {
         if (motionState == newState) return;
 
-        // State Exit
+        // Exit
         switch (motionState)
         {
             case MotionState.Swimming:
@@ -153,16 +201,14 @@ public class Player : MonoBehaviour
                 break;
         }
 
-        // Applying new State
         motionState = newState;
 
-        // State Enter
+        // Enter
         switch (newState)
         {
             case MotionState.Grounded:
                 animator.SetBool("Grounded", true);
-                if (isCrouching) ReduceColliderSize(true);
-                else ReduceColliderSize(false);
+                ReduceColliderSize(isCrouching);
                 break;
 
             case MotionState.Airborne:
@@ -175,63 +221,58 @@ public class Player : MonoBehaviour
                 isCrouching = false;
                 animator.SetBool("Crouch", false);
                 ReduceColliderSize(false);
-                swimVelocity = Vector3.zero; // drop any fall/walk momentum
+                swimVelocity = Vector3.zero;
+                verticalVelocity = 0f;      // drop fall momentum
                 break;
         }
     }
 
-    void CheckState()
+    void ApplyGravity()
     {
-        if (currentWater != null)
-        {
-            float surface = currentWater.GetSurfaceY(transform.position);
-            float depth = surface - transform.position.y;   // feet to surface
+        if (motionState == MotionState.Swimming) return;
 
-            if (motionState is not MotionState.Swimming && depth > swimDepth) ChangeState(MotionState.Swimming);
-            else if (motionState is MotionState.Swimming && depth < swimDepth) ChangeState(MotionState.Grounded);
-            if (depth > 1.5) UpdateStamina(-underwaterStaminaCost * Time.deltaTime);
-            else if (depth >= swimDepth && controller.velocity.magnitude > 0) UpdateStamina(-swimStaminaCost * Time.deltaTime);
-            else UpdateStamina(staminaRegeneration * Time.deltaTime);
-        }
-
-        if (motionState is MotionState.Swimming) return;
-
-        if (isSprinting) UpdateStamina(-sprintStaminaCost * Time.deltaTime);
-        else UpdateStamina(staminaRegeneration * Time.deltaTime);
-
-        // Doing ground checks using SphereCast below the feet
-        Vector3 origin = transform.position + Vector3.up * controller.radius;
-        float reach = controller.stepOffset + 0.1f;
-        bool onGround = Physics.SphereCast(origin, controller.radius * 0.9f, Vector3.down, out _, reach, groundMask, QueryTriggerInteraction.Ignore);
-        motionState = onGround ? MotionState.Grounded : MotionState.Airborne;
-
-        // Adding Gravity and animating fall
-        if (motionState is MotionState.Grounded && verticalVelocity < 0f) verticalVelocity = -2f;
+        if (motionState == MotionState.Grounded && verticalVelocity < 0f) verticalVelocity = -2f;
         else verticalVelocity += Physics.gravity.y * Time.deltaTime;
-        animator.SetBool("Grounded", onGround);
     }
 
-    void Aim()
+    // ---------------------------------------------------------------- Stamina use
+
+    // Continuous costs and regeneration. (Moves to Vitals in Phase 2.)
+    void HandleStamina()
     {
+        if (motionState == MotionState.Swimming)
+        {
+            if (GetWaterDepth() > underwaterDepth) UpdateStamina(-underwaterStaminaCost * Time.deltaTime);
+            else if (controller.velocity.magnitude > 0.1f) UpdateStamina(-swimStaminaCost * Time.deltaTime);
+            else UpdateStamina(staminaRegeneration * Time.deltaTime);
+        }
+        else if (isSprinting) UpdateStamina(-sprintStaminaCost * Time.deltaTime);
+        else UpdateStamina(staminaRegeneration * Time.deltaTime);
+    }
+
+    // ---------------------------------------------------------------- Interaction
+
+    void UpdateInteraction()
+    {
+        interactable = null;
+
         if (Physics.SphereCast(interactRayOrigin.position, interactAimRadius, cameraTransform.forward, out RaycastHit hit, interactionRange, interactionLayerMask, QueryTriggerInteraction.Collide))
         {
-            hit.transform.TryGetComponent<IInteractable>(out interactable);
+            interactable = hit.collider.GetComponentInParent<IInteractable>();
+        }
 
-            if (!inAction && inputs.Interact.WasPerformedThisFrame())
-            {
-                interactable.Interact();
-            }
-        }
-        else
+        if (interactable != null && !inAction && inputs.Interact.WasPerformedThisFrame())
         {
-            interactable = null;
+            interactable.Interact();
         }
+
         interactionText.text = interactable != null ? interactable.Prompt : string.Empty;
     }
 
+    // ---------------------------------------------------------------- Movement
+
     void Move()
     {
-        // Calculating input and camera for movement
         Vector3 moveDirection = new Vector3(moveInput.x, 0, moveInput.y);
         Quaternion lookRotation = Quaternion.AngleAxis(cameraTransform.eulerAngles.y, Vector3.up);
         lookDirection = lookRotation * moveDirection;
@@ -240,17 +281,14 @@ public class Player : MonoBehaviour
         speed = isCrouching ? speed / 2f : speed;
         controller.Move(velocity * speed * Time.deltaTime);
 
-        // Stopping animation based on controller velocity for stopping walking against objects
         Vector3 actualVelocity = controller.velocity;
         actualVelocity.y = 0;
         float freedom = lookDirection.magnitude > 0f ? Mathf.Clamp01(actualVelocity.magnitude / lookDirection.magnitude) : 1f;
         float mult = (isSprinting ? 2f : 1f) * freedom;
 
-        // Playing animations
         animator.SetFloat("Side", moveInput.x * mult, 0.1f, Time.deltaTime);
         animator.SetFloat("Forward", moveInput.y * mult, 0.1f, Time.deltaTime);
 
-        // Character Rotation based on input and camera
         if (moveInput.magnitude > 0 || isFPP)
         {
             transform.rotation = Quaternion.Slerp(transform.rotation, lookRotation, rotateSpeed * Time.deltaTime);
@@ -287,8 +325,8 @@ public class Player : MonoBehaviour
         swimVelocity = (cameraTransform.forward * moveInput.y + cameraTransform.right * moveInput.x) * moveSpeed;
 
         // Don't let the player rise out of the water
-        float surface = currentWater.GetSurfaceY(transform.position) - swimDepth;
-        float allowedVelocity = Mathf.Max((surface - transform.position.y) / Time.deltaTime, -moveSpeed);
+        float maxY = currentWater.GetSurfaceY(transform.position) - swimFloatOffset;
+        float allowedVelocity = Mathf.Max((maxY - transform.position.y) / Time.deltaTime, -moveSpeed);
         swimVelocity.y = Mathf.Min(swimVelocity.y, allowedVelocity);
 
         controller.Move(swimVelocity * Time.deltaTime);
@@ -303,7 +341,6 @@ public class Player : MonoBehaviour
 
     void Dodge()
     {
-        // Only Dodging based on direction
         if (inputs.Dodge.WasPerformedThisFrame() && moveInput.magnitude != 0 && stamina >= dodgeStaminaCost)
         {
             StartCoroutine(DodgeRoutine(lookDirection));
@@ -311,7 +348,6 @@ public class Player : MonoBehaviour
         }
     }
 
-    // Preventing player actions while dodging
     IEnumerator DodgeRoutine(Vector3 direction)
     {
         inAction = true;
@@ -351,17 +387,14 @@ public class Player : MonoBehaviour
 
     bool TryParkour()
     {
-        // Casting a ray from the knee height of the player
         Vector3 rayForwardOrigin = transform.position + environmentRayOffset;
         if (!Physics.Raycast(rayForwardOrigin, transform.forward, out RaycastHit hit, environmentRayForwardLength, environmentScannerMask)) return false;
 
-        // Casting a ray from the top in front of the player
         Vector3 rayHeightOrigin = hit.point + Vector3.up * environmentRayHeightLength;
         if (!Physics.Raycast(rayHeightOrigin, Vector3.down, out RaycastHit heightHit, environmentRayHeightLength, environmentScannerMask)) return false;
 
         Quaternion targetRotation = Quaternion.LookRotation(-hit.normal);
 
-        // Using Scriptable Objects to use specific animation based on height of the obstacle
         foreach (ParkourActionSO parkourAction in parkourActions)
         {
             float height = heightHit.point.y - transform.position.y;
@@ -376,7 +409,6 @@ public class Player : MonoBehaviour
         return false;
     }
 
-    // Preventing player actions while parkour
     IEnumerator PlayParkourAction(ParkourActionSO action, Vector3 position, Quaternion targetRotation, float fadeTime = 0.1f)
     {
         inAction = true;
@@ -386,7 +418,7 @@ public class Player : MonoBehaviour
         try
         {
             animator.CrossFadeInFixedTime(action.name, fadeTime);
-            yield return null; // let the Animator begin the transition
+            yield return null;
 
             float duration = animator.GetNextAnimatorStateInfo(0).length;
             bool matched = false;
@@ -396,7 +428,6 @@ public class Player : MonoBehaviour
             {
                 timer += Time.deltaTime;
                 transform.rotation = Quaternion.Slerp(transform.rotation, targetRotation, rotateSpeed * Time.deltaTime);
-                // MatchTarget is ignored while a transition is in progress
                 if (!matched && !animator.IsInTransition(0))
                 {
                     animator.MatchTarget(position, targetRotation, action.matchBodyPart, new MatchTargetWeightMask(action.weightMaskVector, 0f), action.matchStartTime, action.matchTargetTime);
@@ -413,24 +444,24 @@ public class Player : MonoBehaviour
         }
     }
 
-    // Attributes update
+    // ---------------------------------------------------------------- Attributes (moves to Vitals in Phase 2)
+
     public void UpdateHealth(float amount)
     {
-        health += amount;
-        if (health > maxHealth) health = maxHealth;
-        else if (health <= 0) Debug.Log("Death");
+        health = Mathf.Clamp(health + amount, 0f, maxHealth);
+        if (health <= 0f) Debug.Log("Death");
         healthBar.fillAmount = health / maxHealth;
     }
 
     public void UpdateStamina(float amount)
     {
-        stamina += amount;
-        if (stamina > maxStamina) stamina = maxStamina;
-        else if (stamina < 0) UpdateHealth(amount);
+        // Running out of stamina just blocks actions. It no longer drains health.
+        stamina = Mathf.Clamp(stamina + amount, 0f, maxStamina);
         staminaBar.fillAmount = stamina / maxStamina;
     }
 
-    // Triggers
+    // ---------------------------------------------------------------- Triggers
+
     void OnTriggerEnter(Collider other)
     {
         if (other.TryGetComponent(out WaterVolume w)) currentWater = w;
@@ -438,10 +469,7 @@ public class Player : MonoBehaviour
 
     void OnTriggerExit(Collider other)
     {
-        if (other.TryGetComponent(out WaterVolume w) && w == currentWater)
-        {
-            currentWater = null;
-            ChangeState(MotionState.Grounded);
-        }
+        // Only clear the reference. UpdateState() handles leaving the swim state.
+        if (other.TryGetComponent(out WaterVolume w) && w == currentWater) currentWater = null;
     }
 }
