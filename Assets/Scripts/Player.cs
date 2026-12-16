@@ -2,7 +2,6 @@ using System.Collections;
 using TMPro;
 using Unity.Cinemachine;
 using UnityEngine;
-using UnityEngine.UI;
 
 public enum MotionState
 {
@@ -11,6 +10,7 @@ public enum MotionState
     Swimming
 }
 
+[RequireComponent(typeof(Vitals))]
 public class Player : MonoBehaviour
 {
     [Header("Camera Settings")]
@@ -48,17 +48,13 @@ public class Player : MonoBehaviour
     [SerializeField] float environmentRayHeightLength = 5f;
     [SerializeField] ParkourActionSO[] parkourActions;
 
-    [Header("Attributes")]
-    [SerializeField] int maxHealth = 30;
-    [SerializeField] Image healthBar;
-    [SerializeField] int maxStamina = 30;
-    [SerializeField] Image staminaBar;
-    [SerializeField] float staminaRegeneration = 1f;
-    [SerializeField] float sprintStaminaCost = 1f;
-    [SerializeField] float swimStaminaCost = 1f;
-    [SerializeField] float underwaterStaminaCost = 2f;
+    [Header("Stamina Costs")]
+    [SerializeField] float sprintStaminaCost = 1f;     // per second
+    [SerializeField] float swimStaminaCost = 1f;       // per second
+    [SerializeField] float underwaterStaminaCost = 2f; // per second
     [SerializeField] float dodgeStaminaCost = 3f;
     [SerializeField] float parkourStaminaCost = 2f;
+    [SerializeField, Range(0.1f, 1f)] float exhaustedSwimMultiplier = 0.5f;
 
     MotionState motionState = MotionState.Grounded;
     IInteractable interactable;
@@ -72,8 +68,7 @@ public class Player : MonoBehaviour
     Vector3 lookDirection;
     Vector3 swimVelocity;
     float verticalVelocity;
-    float health;
-    float stamina;
+    Vitals vitals;
 
     bool isFPP = false;
     bool isCrouching = false;
@@ -99,10 +94,6 @@ public class Player : MonoBehaviour
     {
         InputManager.SetMode(InputMode.Player);
         interactionText.text = string.Empty;
-        health = maxHealth;
-        stamina = maxStamina;
-        UpdateHealth(0);
-        UpdateStamina(0);
     }
 
     void Update()
@@ -112,7 +103,7 @@ public class Player : MonoBehaviour
 
         UpdateState();      // decides Grounded / Airborne / Swimming
         ApplyGravity();
-        HandleStamina();
+        DrainStamina();
         UpdateInteraction();
 
         if (inAction) return;
@@ -142,7 +133,7 @@ public class Player : MonoBehaviour
     void GetInputs()
     {
         moveInput = inputs.Move.ReadValue<Vector2>();
-        isSprinting = inputs.Sprint.IsPressed() && moveInput.y >= 0.5f && stamina > 0;
+        isSprinting = inputs.Sprint.IsPressed() && moveInput.y >= 0.5f && !vitals.IsExhausted;
     }
 
     void ToggleCamera()
@@ -235,21 +226,6 @@ public class Player : MonoBehaviour
         else verticalVelocity += Physics.gravity.y * Time.deltaTime;
     }
 
-    // ---------------------------------------------------------------- Stamina use
-
-    // Continuous costs and regeneration. (Moves to Vitals in Phase 2.)
-    void HandleStamina()
-    {
-        if (motionState == MotionState.Swimming)
-        {
-            if (GetWaterDepth() > underwaterDepth) UpdateStamina(-underwaterStaminaCost * Time.deltaTime);
-            else if (controller.velocity.magnitude > 0.1f) UpdateStamina(-swimStaminaCost * Time.deltaTime);
-            else UpdateStamina(staminaRegeneration * Time.deltaTime);
-        }
-        else if (isSprinting) UpdateStamina(-sprintStaminaCost * Time.deltaTime);
-        else UpdateStamina(staminaRegeneration * Time.deltaTime);
-    }
-
     // ---------------------------------------------------------------- Interaction
 
     void UpdateInteraction()
@@ -322,11 +298,12 @@ public class Player : MonoBehaviour
     void Swim()
     {
         // Skyrim style: camera forward is NOT flattened, so pitch = dive/rise
-        swimVelocity = (cameraTransform.forward * moveInput.y + cameraTransform.right * moveInput.x) * moveSpeed;
+        float speed = vitals.IsExhausted ? moveSpeed * exhaustedSwimMultiplier : moveSpeed;
+        swimVelocity = (cameraTransform.forward * moveInput.y + cameraTransform.right * moveInput.x) * speed;
 
         // Don't let the player rise out of the water
         float maxY = currentWater.GetSurfaceY(transform.position) - swimFloatOffset;
-        float allowedVelocity = Mathf.Max((maxY - transform.position.y) / Time.deltaTime, -moveSpeed);
+        float allowedVelocity = Mathf.Max((maxY - transform.position.y) / Time.deltaTime, -speed);
         swimVelocity.y = Mathf.Min(swimVelocity.y, allowedVelocity);
 
         controller.Move(swimVelocity * Time.deltaTime);
@@ -341,10 +318,9 @@ public class Player : MonoBehaviour
 
     void Dodge()
     {
-        if (inputs.Dodge.WasPerformedThisFrame() && moveInput.magnitude != 0 && stamina >= dodgeStaminaCost)
+        if (inputs.Dodge.WasPerformedThisFrame() && moveInput.magnitude != 0 && vitals.TrySpendStamina(dodgeStaminaCost))
         {
             StartCoroutine(DodgeRoutine(lookDirection));
-            UpdateStamina(-dodgeStaminaCost);
         }
     }
 
@@ -374,14 +350,15 @@ public class Player : MonoBehaviour
 
     void Parkour()
     {
-        if (inputs.Jump.WasPerformedThisFrame())
+        if (!inputs.Jump.WasPerformedThisFrame()) return;
+        if (!vitals.CanSpendStamina(parkourStaminaCost)) return;
+
+        if (TryParkour()) return;   // TryParkour spends the stamina itself
+
+        if (motionState == MotionState.Grounded && vitals.TrySpendStamina(parkourStaminaCost))
         {
-            if (stamina >= parkourStaminaCost && !TryParkour() && motionState is MotionState.Grounded)
-            {
-                animator.SetTrigger("Jump");
-                verticalVelocity = Mathf.Sqrt(-Physics.gravity.y * jumpHeight);
-                UpdateStamina(-parkourStaminaCost);
-            }
+            animator.SetTrigger("Jump");
+            verticalVelocity = Mathf.Sqrt(-Physics.gravity.y * jumpHeight);
         }
     }
 
@@ -401,7 +378,7 @@ public class Player : MonoBehaviour
             if (height >= parkourAction.minHeight && height < parkourAction.maxHeight)
             {
                 StartCoroutine(PlayParkourAction(parkourAction, heightHit.point, targetRotation));
-                UpdateStamina(-parkourStaminaCost);
+                vitals.TrySpendStamina(parkourStaminaCost);
                 return true;
             }
         }
@@ -444,20 +421,18 @@ public class Player : MonoBehaviour
         }
     }
 
-    // ---------------------------------------------------------------- Attributes (moves to Vitals in Phase 2)
-
-    public void UpdateHealth(float amount)
+    // Continuous costs only. Regeneration now lives in Vitals.
+    void DrainStamina()
     {
-        health = Mathf.Clamp(health + amount, 0f, maxHealth);
-        if (health <= 0f) Debug.Log("Death");
-        healthBar.fillAmount = health / maxHealth;
-    }
-
-    public void UpdateStamina(float amount)
-    {
-        // Running out of stamina just blocks actions. It no longer drains health.
-        stamina = Mathf.Clamp(stamina + amount, 0f, maxStamina);
-        staminaBar.fillAmount = stamina / maxStamina;
+        if (motionState == MotionState.Swimming)
+        {
+            if (GetWaterDepth() > underwaterDepth) vitals.DrainStamina(underwaterStaminaCost);
+            else if (controller.velocity.magnitude > 0.1f) vitals.DrainStamina(swimStaminaCost);
+        }
+        else if (isSprinting)
+        {
+            vitals.DrainStamina(sprintStaminaCost);
+        }
     }
 
     // ---------------------------------------------------------------- Triggers
@@ -472,4 +447,37 @@ public class Player : MonoBehaviour
         // Only clear the reference. UpdateState() handles leaving the swim state.
         if (other.TryGetComponent(out WaterVolume w) && w == currentWater) currentWater = null;
     }
+
+    // ---------------------------------------------------------------- Enable/Disable
+
+    void OnEnable()
+    {
+        vitals = GetComponent<Vitals>();
+        vitals.Died += OnDied;
+        vitals.KnockedOut += OnKnockedOut;
+        vitals.WokeUp += OnWokeUp;
+    }
+
+    void OnDisable()
+    {
+        vitals.Died -= OnDied;
+        vitals.KnockedOut -= OnKnockedOut;
+        vitals.WokeUp -= OnWokeUp;
+    }
+
+    // ---------------------------------------------------------------- Events
+
+    void OnDied()
+    {
+        Debug.Log("Player died");
+        InputManager.SetMode(InputMode.None);   // placeholder until we have a death sequence
+    }
+
+    void OnKnockedOut()
+    {
+        Debug.Log("Player fell unconscious");
+        InputManager.SetMode(InputMode.None);
+    }
+
+    void OnWokeUp() => InputManager.SetMode(InputMode.Player);
 }
