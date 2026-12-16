@@ -1,7 +1,7 @@
 using System.Collections;
+using TMPro;
 using Unity.Cinemachine;
 using UnityEngine;
-using UnityEngine.Rendering;
 using UnityEngine.UI;
 
 public enum MotionState
@@ -16,6 +16,13 @@ public class Player : MonoBehaviour
     [Header("Camera Settings")]
     [SerializeField] CinemachineCamera fppCamera;
     [SerializeField] CinemachineCamera tppCamera;
+
+    [Header("Interaction Settings")]
+    [SerializeField] TMP_Text interactionText;
+    [SerializeField] float interactionRange = 3f;
+    [SerializeField] float interactAimRadius = 0.15f;
+    [SerializeField] LayerMask interactionLayerMask;
+    [SerializeField] Transform interactRayOrigin;
 
     [Header("Movement Settings")]
     [SerializeField] float moveSpeed = 4;
@@ -50,7 +57,7 @@ public class Player : MonoBehaviour
 
 
     MotionState motionState = MotionState.Grounded;
-
+    IInteractable interactable;
     WaterVolume currentWater;
     Inputs.PlayerActions inputs;
     CharacterController controller;
@@ -80,6 +87,8 @@ public class Player : MonoBehaviour
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
     {
+        InputManager.SetMode(InputMode.Player);
+        interactionText.text = string.Empty;
         health = maxHealth;
         stamina = maxStamina;
     }
@@ -90,6 +99,7 @@ public class Player : MonoBehaviour
         ToggleCamera();
         GetInputs();
         CheckState();
+        Aim();
 
         if (inAction) return;
 
@@ -199,6 +209,24 @@ public class Player : MonoBehaviour
         if (motionState is MotionState.Grounded && verticalVelocity < 0f) verticalVelocity = -2f;
         else verticalVelocity += Physics.gravity.y * Time.deltaTime;
         animator.SetBool("Grounded", onGround);
+    }
+
+    void Aim()
+    {
+        if (Physics.SphereCast(interactRayOrigin.position, interactAimRadius, cameraTransform.forward, out RaycastHit hit, interactionRange, interactionLayerMask, QueryTriggerInteraction.Collide))
+        {
+            hit.transform.TryGetComponent<IInteractable>(out interactable);
+
+            if (!inAction && inputs.Interact.WasPerformedThisFrame())
+            {
+                interactable.Interact();
+            }
+        }
+        else
+        {
+            interactable = null;
+        }
+        interactionText.text = interactable != null ? interactable.Prompt : string.Empty;
     }
 
     void Move()

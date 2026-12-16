@@ -1,28 +1,23 @@
-using UnityEngine;
+public enum InputMode { None, Player, UI }
 
-public static class InputManager
+[Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+public static partial class InputManager
 {
-    public static Inputs Inputs { get; private set; }
+    public static Inputs Inputs { get; private set; } = new Inputs();
+    public static InputMode Mode { get; private set; } = InputMode.None;
 
-    // Runs first, so static state is clean even with Domain Reload disabled
-    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    static void ResetStatics()
+    public static void SetMode(InputMode mode)
     {
-        Inputs = null;
-    }
+        if (mode == Mode) return;
 
-    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
-    static void Init()
-    {
-        Inputs = new Inputs();
-        Inputs.Player.Enable();
-        Application.quitting += Shutdown;
-    }
+        Inputs.Player.Disable();
+        Inputs.UI.Disable();
 
-    static void Shutdown()
-    {
-        Application.quitting -= Shutdown;
-        Inputs?.Dispose();
-        Inputs = null;
+        switch (mode)
+        {
+            case InputMode.Player: Inputs.Player.Enable(); break;
+            case InputMode.UI: Inputs.UI.Enable(); break;
+        }
+        Mode = mode;
     }
 }
