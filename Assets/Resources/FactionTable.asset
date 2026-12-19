@@ -1,0 +1,51 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3ab6d2746fe29f84ab98b8c34d9df836, type: 3}
+  m_Name: FactionTable
+  m_EditorClassIdentifier: Assembly-CSharp::FactionTable
+  factions:
+  - {fileID: 11400000, guid: 766860bae7d4458459477f5571c2c910, type: 2}
+  - {fileID: 11400000, guid: d07e876025103124ca9ca3450e257312, type: 2}
+  - {fileID: 11400000, guid: ae2fca46989a8374697906d81af06cca, type: 2}
+  - {fileID: 11400000, guid: 064409eb78c09c540b8628a623c4b4e8, type: 2}
+  - {fileID: 11400000, guid: a7fe90ba25dedc547962961bce60fe14, type: 2}
+  relations:
+  - from: {fileID: 11400000, guid: d07e876025103124ca9ca3450e257312, type: 2}
+    to: {fileID: 11400000, guid: ae2fca46989a8374697906d81af06cca, type: 2}
+    stance: 1
+  - from: {fileID: 11400000, guid: d07e876025103124ca9ca3450e257312, type: 2}
+    to: {fileID: 11400000, guid: 064409eb78c09c540b8628a623c4b4e8, type: 2}
+    stance: -1
+  - from: {fileID: 11400000, guid: d07e876025103124ca9ca3450e257312, type: 2}
+    to: {fileID: 11400000, guid: 766860bae7d4458459477f5571c2c910, type: 2}
+    stance: 0
+  - from: {fileID: 11400000, guid: ae2fca46989a8374697906d81af06cca, type: 2}
+    to: {fileID: 11400000, guid: d07e876025103124ca9ca3450e257312, type: 2}
+    stance: 1
+  - from: {fileID: 11400000, guid: ae2fca46989a8374697906d81af06cca, type: 2}
+    to: {fileID: 11400000, guid: 064409eb78c09c540b8628a623c4b4e8, type: 2}
+    stance: -2
+  - from: {fileID: 11400000, guid: ae2fca46989a8374697906d81af06cca, type: 2}
+    to: {fileID: 11400000, guid: 766860bae7d4458459477f5571c2c910, type: 2}
+    stance: 0
+  - from: {fileID: 11400000, guid: 064409eb78c09c540b8628a623c4b4e8, type: 2}
+    to: {fileID: 11400000, guid: 766860bae7d4458459477f5571c2c910, type: 2}
+    stance: -2
+  - from: {fileID: 11400000, guid: 064409eb78c09c540b8628a623c4b4e8, type: 2}
+    to: {fileID: 11400000, guid: ae2fca46989a8374697906d81af06cca, type: 2}
+    stance: -2
+  - from: {fileID: 11400000, guid: 064409eb78c09c540b8628a623c4b4e8, type: 2}
+    to: {fileID: 11400000, guid: d07e876025103124ca9ca3450e257312, type: 2}
+    stance: 0
+  - from: {fileID: 11400000, guid: a7fe90ba25dedc547962961bce60fe14, type: 2}
+    to: {fileID: 11400000, guid: a7fe90ba25dedc547962961bce60fe14, type: 2}
+    stance: 2

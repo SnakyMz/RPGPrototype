@@ -1,17 +1,24 @@
 using System;
 using UnityEngine;
 
-public enum StatType { Health, Stamina, Energy }
+public enum StatType
+{
+    Health,
+    Stamina,
+    Energy
+}
 
 // Plain data for the save system (Phase 3 wraps this in ISaveable)
 [Serializable]
 public struct VitalsData
 {
-    public float health, stamina, energy;
+    public float health;
+    public float stamina;
+    public float energy;
     public bool unconscious;
 }
 
-public class Vitals : MonoBehaviour, IDamageable
+public class Vitals : MonoBehaviour, IDamageable, ISaveable
 {
     [Header("Stats")]
     public Stat health = new Stat { max = 30f };
@@ -28,6 +35,11 @@ public class Vitals : MonoBehaviour, IDamageable
 
     [Header("Energy")]
     [SerializeField] float passiveEnergyDrainPerSec = 0.01f;   // placeholder until GameClock exists
+
+    // ISaveable
+    public string SaveKey => "vitals";
+    public string CaptureState() => JsonUtility.ToJson(Capture());
+    public void RestoreState(string json) => Restore(JsonUtility.FromJson<VitalsData>(json));
 
     public bool IsDead { get; private set; }
     public bool IsUnconscious { get; private set; }
@@ -47,14 +59,45 @@ public class Vitals : MonoBehaviour, IDamageable
         energy.Init();
     }
 
-    public Stat GetStat(StatType type) => type switch
+    void Update()
     {
-        StatType.Health => health,
-        StatType.Stamina => stamina,
-        _ => energy,
-    };
+        if (IsDead || IsUnconscious) return;
 
-    // ------------------------------------------------------------ Damage
+        energy.Add(-passiveEnergyDrainPerSec * Time.deltaTime);
+
+        // Stamina regeneration burns energy
+        if (Time.time >= regenBlockedUntil && stamina.Current < stamina.max && energy.Current > 0f)
+        {
+            float gain = Mathf.Min(staminaRegenPerSec * Time.deltaTime, stamina.max - stamina.Current);
+            stamina.Add(gain);
+            energy.Add(-gain * energyCostPerStamina);
+        }
+
+        if (IsExhausted && stamina.Normalized >= exhaustRecoverFraction) IsExhausted = false;
+
+        if (energy.Current <= 0f)
+        {
+            IsUnconscious = true;
+            KnockedOut?.Invoke();
+        }
+    }
+
+    public Stat GetStat(StatType type)
+    {
+        switch (type)
+        {
+            case StatType.Health:
+                return health;
+            case StatType.Stamina:
+                return stamina;
+            case StatType.Energy:
+                return energy;
+            default:
+                return energy;
+        }
+    }
+
+    // ------------------------------------------------------------ Health
 
     public void TakeDamage(DamageInfo info)
     {
@@ -76,7 +119,10 @@ public class Vitals : MonoBehaviour, IDamageable
 
     // ------------------------------------------------------------ Stamina
 
-    public bool CanSpendStamina(float cost) => !IsDead && !IsUnconscious && stamina.CanAfford(cost);
+    public bool CanSpendStamina(float cost)
+    {
+        return !IsDead && !IsUnconscious && stamina.CanAfford(cost);
+    }
 
     // One-off costs (jump, dodge, attack). Returns false if unaffordable.
     public bool TrySpendStamina(float cost)
@@ -104,7 +150,10 @@ public class Vitals : MonoBehaviour, IDamageable
     // ------------------------------------------------------------ Energy
 
     // Sleep and food will call this
-    public void RestoreEnergy(float amount) => energy.Add(amount);
+    public void RestoreEnergy(float amount)
+    {
+        energy.Add(amount);
+    }
 
     public void WakeUp()
     {
@@ -112,31 +161,6 @@ public class Vitals : MonoBehaviour, IDamageable
         if (!IsUnconscious || energy.Current <= 0f) return;
         IsUnconscious = false;
         WokeUp?.Invoke();
-    }
-
-    // ------------------------------------------------------------ Update
-
-    void Update()
-    {
-        if (IsDead || IsUnconscious) return;
-
-        energy.Add(-passiveEnergyDrainPerSec * Time.deltaTime);
-
-        // Stamina regeneration burns energy
-        if (Time.time >= regenBlockedUntil && stamina.Current < stamina.max && energy.Current > 0f)
-        {
-            float gain = Mathf.Min(staminaRegenPerSec * Time.deltaTime, stamina.max - stamina.Current);
-            stamina.Add(gain);
-            energy.Add(-gain * energyCostPerStamina);
-        }
-
-        if (IsExhausted && stamina.Normalized >= exhaustRecoverFraction) IsExhausted = false;
-
-        if (energy.Current <= 0f)
-        {
-            IsUnconscious = true;
-            KnockedOut?.Invoke();
-        }
     }
 
     // ------------------------------------------------------------ Save support

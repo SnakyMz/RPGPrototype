@@ -1,4 +1,4 @@
-public enum InputMode { None, Player, UI }
+public enum InputMode { None, Player, UI, Dialogue }
 
 [Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
 public static partial class InputManager
@@ -17,6 +17,7 @@ public static partial class InputManager
         {
             case InputMode.Player: Inputs.Player.Enable(); break;
             case InputMode.UI: Inputs.UI.Enable(); break;
+            case InputMode.Dialogue: Inputs.UI.Enable(); break;
         }
         Mode = mode;
     }

@@ -2,22 +2,13 @@ using UnityEngine;
 
 public class Npc : MonoBehaviour, IInteractable
 {
-    public string Prompt => "Npc";
+    [SerializeField] string displayName = "Npc";
 
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
-    void Start()
+    public string Prompt => $"Talk to {displayName}";
+
+    public void Interact(GameObject who)
     {
-
-    }
-
-    // Update is called once per frame
-    void Update()
-    {
-
-    }
-
-    public void Interact()
-    {
-        Debug.Log("I am a NPC");
+        Debug.Log($"{who.name} is talking to {displayName}");
+        DialogueSession.Begin(gameObject, who);
     }
 }

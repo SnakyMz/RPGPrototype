@@ -3,6 +3,15 @@ using TMPro;
 using Unity.Cinemachine;
 using UnityEngine;
 
+[System.Serializable]
+public struct PlayerData
+{
+    public Vector3 position;
+    public float yaw;
+    public bool fpp;
+    public bool crouching;
+}
+
 public enum MotionState
 {
     Grounded,
@@ -10,19 +19,13 @@ public enum MotionState
     Swimming
 }
 
-[RequireComponent(typeof(Vitals))]
-public class Player : MonoBehaviour
+[RequireComponent(typeof(Vitals), typeof(UniqueId), typeof(Interactor))]
+[RequireComponent(typeof(FactionMember))]
+public class Player : MonoBehaviour, ISaveable, ISaveablePostLoad
 {
     [Header("Camera Settings")]
     [SerializeField] CinemachineCamera fppCamera;
     [SerializeField] CinemachineCamera tppCamera;
-
-    [Header("Interaction Settings")]
-    [SerializeField] TMP_Text interactionText;
-    [SerializeField] float interactionRange = 3f;
-    [SerializeField] float interactAimRadius = 0.15f;
-    [SerializeField] LayerMask interactionLayerMask;
-    [SerializeField] Transform interactRayOrigin;
 
     [Header("Movement Settings")]
     [SerializeField] float moveSpeed = 4;
@@ -57,7 +60,6 @@ public class Player : MonoBehaviour
     [SerializeField, Range(0.1f, 1f)] float exhaustedSwimMultiplier = 0.5f;
 
     MotionState motionState = MotionState.Grounded;
-    IInteractable interactable;
     WaterVolume currentWater;
     Inputs.PlayerActions inputs;
     CharacterController controller;
@@ -69,6 +71,7 @@ public class Player : MonoBehaviour
     Vector3 swimVelocity;
     float verticalVelocity;
     Vitals vitals;
+    Interactor interactor;
 
     bool isFPP = false;
     bool isCrouching = false;
@@ -88,12 +91,12 @@ public class Player : MonoBehaviour
         controller = GetComponent<CharacterController>();
         animator = GetComponent<Animator>();
         cameraTransform = Camera.main.transform;
+        interactor = GetComponent<Interactor>();
     }
 
     void Start()
     {
         InputManager.SetMode(InputMode.Player);
-        interactionText.text = string.Empty;
     }
 
     void Update()
@@ -104,7 +107,7 @@ public class Player : MonoBehaviour
         UpdateState();      // decides Grounded / Airborne / Swimming
         ApplyGravity();
         DrainStamina();
-        UpdateInteraction();
+        interactor.Blocked = inAction;
 
         if (inAction) return;
 
@@ -138,12 +141,14 @@ public class Player : MonoBehaviour
 
     void ToggleCamera()
     {
-        if (inputs.Camera.WasPerformedThisFrame())
-        {
-            isFPP = !isFPP;
-            fppCamera.Priority = isFPP ? 2 : 1;
-            tppCamera.Priority = isFPP ? 1 : 2;
-        }
+        if (inputs.Camera.WasPerformedThisFrame()) SetCamera(!isFPP);
+    }
+
+    void SetCamera(bool fpp)
+    {
+        isFPP = fpp;
+        fppCamera.Priority = isFPP ? 2 : 1;
+        tppCamera.Priority = isFPP ? 1 : 2;
     }
 
     // ---------------------------------------------------------------- State
@@ -224,25 +229,6 @@ public class Player : MonoBehaviour
 
         if (motionState == MotionState.Grounded && verticalVelocity < 0f) verticalVelocity = -2f;
         else verticalVelocity += Physics.gravity.y * Time.deltaTime;
-    }
-
-    // ---------------------------------------------------------------- Interaction
-
-    void UpdateInteraction()
-    {
-        interactable = null;
-
-        if (Physics.SphereCast(interactRayOrigin.position, interactAimRadius, cameraTransform.forward, out RaycastHit hit, interactionRange, interactionLayerMask, QueryTriggerInteraction.Collide))
-        {
-            interactable = hit.collider.GetComponentInParent<IInteractable>();
-        }
-
-        if (interactable != null && !inAction && inputs.Interact.WasPerformedThisFrame())
-        {
-            interactable.Interact();
-        }
-
-        interactionText.text = interactable != null ? interactable.Prompt : string.Empty;
     }
 
     // ---------------------------------------------------------------- Movement
@@ -448,6 +434,51 @@ public class Player : MonoBehaviour
         if (other.TryGetComponent(out WaterVolume w) && w == currentWater) currentWater = null;
     }
 
+    // ---------------------------------------------------------------- Saving
+
+    public string SaveKey => "player";
+
+    public string CaptureState() => JsonUtility.ToJson(new PlayerData
+    {
+        position = transform.position,
+        yaw = transform.eulerAngles.y,
+        fpp = isFPP,
+        crouching = isCrouching,
+    });
+
+    public void RestoreState(string json)
+    {
+        DialogueSession.End();
+
+        var d = JsonUtility.FromJson<PlayerData>(json);
+
+        // Cancel anything in progress (dodge, parkour)
+        StopAllCoroutines();
+        inAction = false;
+        animator.applyRootMotion = false;
+
+        // A CharacterController overrides transform changes unless it's disabled
+        controller.enabled = false;
+        transform.SetPositionAndRotation(d.position, Quaternion.Euler(0f, d.yaw, 0f));
+        controller.enabled = true;
+
+        verticalVelocity = 0f;
+        swimVelocity = Vector3.zero;
+        currentWater = null;       // the trigger callbacks re-detect water after the move
+
+        isCrouching = d.crouching;
+        animator.SetBool("Crouch", isCrouching);
+        ReduceColliderSize(isCrouching);
+        SetCamera(d.fpp);
+    }
+
+    // Runs after all objects are restored, so Vitals is already correct
+    public void OnAfterLoad()
+    {
+        bool incapacitated = vitals.IsDead || vitals.IsUnconscious;
+        InputManager.SetMode(incapacitated ? InputMode.None : InputMode.Player);
+    }
+
     // ---------------------------------------------------------------- Enable/Disable
 
     void OnEnable()
@@ -456,6 +487,7 @@ public class Player : MonoBehaviour
         vitals.Died += OnDied;
         vitals.KnockedOut += OnKnockedOut;
         vitals.WokeUp += OnWokeUp;
+        SaveManager.RegisterBlocker(SaveBlocker);
     }
 
     void OnDisable()
@@ -463,6 +495,16 @@ public class Player : MonoBehaviour
         vitals.Died -= OnDied;
         vitals.KnockedOut -= OnKnockedOut;
         vitals.WokeUp -= OnWokeUp;
+        SaveManager.UnregisterBlocker(SaveBlocker);
+    }
+
+    string SaveBlocker()
+    {
+        if (vitals.IsDead) return "You are dead.";
+        if (inAction) return "You can't save in the middle of an action.";
+        if (motionState == MotionState.Airborne) return "You can't save while in the air.";
+        if (DialogueSession.Active) return "You can't save during a conversation.";
+        return null;
     }
 
     // ---------------------------------------------------------------- Events
