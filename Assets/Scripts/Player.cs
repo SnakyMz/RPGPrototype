@@ -179,7 +179,7 @@ public class Player : MonoBehaviour
         Vector3 origin = transform.position + Vector3.up * controller.radius;
         float reach = controller.stepOffset + 0.1f;
         bool onGround = Physics.SphereCast(origin, controller.radius * 0.9f, Vector3.down, out _, reach, groundMask, QueryTriggerInteraction.Ignore);
-        motionState = onGround ? MotionState.Grounded : MotionState.Airborne;
+        ChangeState(onGround ? MotionState.Grounded : MotionState.Airborne);
 
         // Adding Gravity and animating fall
         if (motionState is MotionState.Grounded && verticalVelocity < 0f) verticalVelocity = -2f;
