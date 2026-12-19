@@ -2,7 +2,6 @@ using System.Collections;
 using TMPro;
 using Unity.Cinemachine;
 using UnityEngine;
-using UnityEngine.UI;
 
 public enum MotionState
 {
@@ -43,19 +42,6 @@ public class Player : MonoBehaviour
     [SerializeField] float environmentRayHeightLength = 5f;
     [SerializeField] ParkourActionSO[] parkourActions;
 
-    [Header("Attributes")]
-    [SerializeField] int maxHealth = 30;
-    [SerializeField] Image healthBar;
-    [SerializeField] int maxStamina = 30;
-    [SerializeField] Image staminaBar;
-    [SerializeField] float staminaRegeneration = 1f;
-    [SerializeField] float sprintStaminaCost = 1f;
-    [SerializeField] float swimStaminaCost = 1f;
-    [SerializeField] float underwaterStaminaCost = 2f;
-    [SerializeField] float dodgeStaminaCost = 3f;
-    [SerializeField] float parkourStaminaCost = 2f;
-
-
     MotionState motionState = MotionState.Grounded;
     IInteractable interactable;
     WaterVolume currentWater;
@@ -68,8 +54,6 @@ public class Player : MonoBehaviour
     Vector3 lookDirection;
     Vector3 swimVelocity;
     float verticalVelocity;
-    float health;
-    float stamina;
 
     bool isFPP = false;
     bool isCrouching = false;
@@ -89,8 +73,6 @@ public class Player : MonoBehaviour
     {
         InputManager.SetMode(InputMode.Player);
         interactionText.text = string.Empty;
-        health = maxHealth;
-        stamina = maxStamina;
     }
 
     // Update is called once per frame
@@ -127,7 +109,7 @@ public class Player : MonoBehaviour
     void GetInputs()
     {
         moveInput = inputs.Move.ReadValue<Vector2>();
-        isSprinting = inputs.Sprint.IsPressed() && moveInput.y >= 0.5f && stamina > 0;
+        isSprinting = inputs.Sprint.IsPressed() && moveInput.y >= 0.5f;
     }
 
     void ToggleCamera()
@@ -189,15 +171,9 @@ public class Player : MonoBehaviour
 
             if (motionState is not MotionState.Swimming && depth > swimDepth) ChangeState(MotionState.Swimming);
             else if (motionState is MotionState.Swimming && depth < swimDepth) ChangeState(MotionState.Grounded);
-            if (depth > 1.5) UpdateStamina(-underwaterStaminaCost * Time.deltaTime);
-            else if (depth >= swimDepth && controller.velocity.magnitude > 0) UpdateStamina(-swimStaminaCost * Time.deltaTime);
-            else UpdateStamina(staminaRegeneration * Time.deltaTime);
         }
 
         if (motionState is MotionState.Swimming) return;
-
-        if (isSprinting) UpdateStamina(-sprintStaminaCost * Time.deltaTime);
-        else UpdateStamina(staminaRegeneration * Time.deltaTime);
 
         // Doing ground checks using SphereCast below the feet
         Vector3 origin = transform.position + Vector3.up * controller.radius;
@@ -304,10 +280,9 @@ public class Player : MonoBehaviour
     void Dodge()
     {
         // Only Dodging based on direction
-        if (inputs.Dodge.WasPerformedThisFrame() && moveInput.magnitude != 0 && stamina >= dodgeStaminaCost)
+        if (inputs.Dodge.WasPerformedThisFrame() && moveInput.magnitude != 0)
         {
             StartCoroutine(DodgeRoutine(lookDirection));
-            UpdateStamina(-dodgeStaminaCost);
         }
     }
 
@@ -340,11 +315,10 @@ public class Player : MonoBehaviour
     {
         if (inputs.Jump.WasPerformedThisFrame())
         {
-            if (stamina >= parkourStaminaCost && !TryParkour() && motionState is MotionState.Grounded)
+            if (!TryParkour() && motionState is MotionState.Grounded)
             {
                 animator.SetTrigger("Jump");
                 verticalVelocity = Mathf.Sqrt(-Physics.gravity.y * jumpHeight);
-                UpdateStamina(-parkourStaminaCost);
             }
         }
     }
@@ -368,7 +342,6 @@ public class Player : MonoBehaviour
             if (height >= parkourAction.minHeight && height < parkourAction.maxHeight)
             {
                 StartCoroutine(PlayParkourAction(parkourAction, heightHit.point, targetRotation));
-                UpdateStamina(-parkourStaminaCost);
                 return true;
             }
         }
@@ -411,23 +384,6 @@ public class Player : MonoBehaviour
             controller.enabled = true;
             inAction = false;
         }
-    }
-
-    // Attributes update
-    public void UpdateHealth(float amount)
-    {
-        health += amount;
-        if (health > maxHealth) health = maxHealth;
-        else if (health <= 0) Debug.Log("Death");
-        healthBar.fillAmount = health / maxHealth;
-    }
-
-    public void UpdateStamina(float amount)
-    {
-        stamina += amount;
-        if (stamina > maxStamina) stamina = maxStamina;
-        else if (stamina < 0) UpdateHealth(amount);
-        staminaBar.fillAmount = stamina / maxStamina;
     }
 
     // Triggers
