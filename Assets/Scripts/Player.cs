@@ -2,6 +2,7 @@ using System.Collections;
 using TMPro;
 using Unity.Cinemachine;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 public enum MotionState
 {
@@ -42,6 +43,7 @@ public class Player : MonoBehaviour
     [SerializeField] float environmentRayHeightLength = 5f;
     [SerializeField] ParkourActionSO[] parkourActions;
 
+    // Components
     MotionState motionState = MotionState.Grounded;
     IInteractable interactable;
     WaterVolume currentWater;
@@ -50,15 +52,25 @@ public class Player : MonoBehaviour
     Animator animator;
     Transform cameraTransform;
 
+    // Variables
     Vector2 moveInput;
     Vector3 lookDirection;
     Vector3 swimVelocity;
     float verticalVelocity;
 
+    // Booleans
     bool isFPP = false;
     bool isCrouching = false;
     bool isSprinting;
     bool inAction;
+
+    // Animation Hashes
+    static readonly int GroundedHash = Animator.StringToHash("Grounded");
+    static readonly int SwimmingHash = Animator.StringToHash("Swimming");
+    static readonly int CrouchHash = Animator.StringToHash("Crouch");
+    static readonly int ForwardHash = Animator.StringToHash("Forward");
+    static readonly int SideHash = Animator.StringToHash("Side");
+    static readonly int JumpHash = Animator.StringToHash("Jump");
 
     void Awake()
     {
@@ -109,7 +121,7 @@ public class Player : MonoBehaviour
     void GetInputs()
     {
         moveInput = inputs.Move.ReadValue<Vector2>();
-        isSprinting = inputs.Sprint.IsPressed() && moveInput.y >= 0.5f;
+        isSprinting = inputs.Sprint.phase == InputActionPhase.Performed && moveInput.y >= 0.5f;
     }
 
     void ToggleCamera()
@@ -131,7 +143,7 @@ public class Player : MonoBehaviour
         switch (motionState)
         {
             case MotionState.Swimming:
-                animator.SetBool("Swimming", false);
+                animator.SetBool(SwimmingHash, false);
                 break;
         }
 
@@ -142,20 +154,20 @@ public class Player : MonoBehaviour
         switch (newState)
         {
             case MotionState.Grounded:
-                animator.SetBool("Grounded", true);
+                animator.SetBool(GroundedHash, true);
                 if (isCrouching) ReduceColliderSize(true);
                 else ReduceColliderSize(false);
                 break;
 
             case MotionState.Airborne:
-                animator.SetBool("Grounded", false);
+                animator.SetBool(GroundedHash, false);
                 ReduceColliderSize(true);
                 break;
 
             case MotionState.Swimming:
-                animator.SetBool("Swimming", true);
+                animator.SetBool(SwimmingHash, true);
                 isCrouching = false;
-                animator.SetBool("Crouch", false);
+                animator.SetBool(CrouchHash, false);
                 ReduceColliderSize(false);
                 swimVelocity = Vector3.zero; // drop any fall/walk momentum
                 break;
@@ -184,25 +196,23 @@ public class Player : MonoBehaviour
         // Adding Gravity and animating fall
         if (motionState is MotionState.Grounded && verticalVelocity < 0f) verticalVelocity = -2f;
         else verticalVelocity += Physics.gravity.y * Time.deltaTime;
-        animator.SetBool("Grounded", onGround);
     }
 
     void Aim()
     {
+        interactable = null;
+
         if (Physics.SphereCast(interactRayOrigin.position, interactAimRadius, cameraTransform.forward, out RaycastHit hit, interactionRange, interactionLayerMask, QueryTriggerInteraction.Collide))
         {
-            hit.transform.TryGetComponent<IInteractable>(out interactable);
+            interactable = hit.collider.GetComponentInParent<IInteractable>();
+        }
 
-            if (!inAction && inputs.Interact.WasPerformedThisFrame())
-            {
-                interactable.Interact();
-            }
-        }
-        else
-        {
-            interactable = null;
-        }
         interactionText.text = interactable != null ? interactable.Prompt : string.Empty;
+
+        if (!inAction && interactable != null && inputs.Interact.WasPerformedThisFrame())
+        {
+            interactable.Interact();
+        }
     }
 
     void Move()
@@ -211,10 +221,11 @@ public class Player : MonoBehaviour
         Vector3 moveDirection = new Vector3(moveInput.x, 0, moveInput.y);
         Quaternion lookRotation = Quaternion.AngleAxis(cameraTransform.eulerAngles.y, Vector3.up);
         lookDirection = lookRotation * moveDirection;
-        Vector3 velocity = lookDirection + Vector3.up * verticalVelocity;
         float speed = isSprinting ? sprintSpeed : moveSpeed;
         speed = isCrouching ? speed / 2f : speed;
-        controller.Move(velocity * speed * Time.deltaTime);
+        Vector3 horizontal = lookDirection * speed;
+        Vector3 vertical = Vector3.up * verticalVelocity;
+        controller.Move((horizontal + vertical) * Time.deltaTime);
 
         // Stopping animation based on controller velocity for stopping walking against objects
         Vector3 actualVelocity = controller.velocity;
@@ -223,8 +234,8 @@ public class Player : MonoBehaviour
         float mult = (isSprinting ? 2f : 1f) * freedom;
 
         // Playing animations
-        animator.SetFloat("Side", moveInput.x * mult, 0.1f, Time.deltaTime);
-        animator.SetFloat("Forward", moveInput.y * mult, 0.1f, Time.deltaTime);
+        animator.SetFloat(SideHash, moveInput.x * mult, 0.1f, Time.deltaTime);
+        animator.SetFloat(ForwardHash, moveInput.y * mult, 0.1f, Time.deltaTime);
 
         // Character Rotation based on input and camera
         if (moveInput.magnitude > 0 || isFPP)
@@ -238,7 +249,7 @@ public class Player : MonoBehaviour
         if (inputs.Stealth.WasPerformedThisFrame())
         {
             isCrouching = !isCrouching;
-            animator.SetBool("Crouch", isCrouching);
+            animator.SetBool(CrouchHash, isCrouching);
             ReduceColliderSize(isCrouching);
         }
     }
@@ -268,7 +279,7 @@ public class Player : MonoBehaviour
         swimVelocity.y = Mathf.Min(swimVelocity.y, allowedVelocity);
 
         controller.Move(swimVelocity * Time.deltaTime);
-        animator.SetFloat("Forward", moveInput.y, 0.1f, Time.deltaTime);
+        animator.SetFloat(ForwardHash, moveInput.y, 0.1f, Time.deltaTime);
 
         if (moveInput.magnitude > 0 || isFPP)
         {
@@ -290,11 +301,13 @@ public class Player : MonoBehaviour
     IEnumerator DodgeRoutine(Vector3 direction)
     {
         inAction = true;
-        animator.SetTrigger("Dodge");
+        animator.CrossFadeInFixedTime("Dodging", 0.1f);
+        yield return null; // let the Animator begin the transition
 
+        AnimatorStateInfo info = animator.IsInTransition(0) ? animator.GetNextAnimatorStateInfo(0) : animator.GetCurrentAnimatorStateInfo(0);
+        float duration = info.length;
         float elapsed = 0f;
         float lastProgress = 0f;
-        float duration = animator.GetCurrentAnimatorStateInfo(0).length;
 
         while (elapsed < duration)
         {
@@ -317,8 +330,8 @@ public class Player : MonoBehaviour
         {
             if (!TryParkour() && motionState is MotionState.Grounded)
             {
-                animator.SetTrigger("Jump");
-                verticalVelocity = Mathf.Sqrt(-Physics.gravity.y * jumpHeight);
+                animator.SetTrigger(JumpHash);
+                verticalVelocity = Mathf.Sqrt(2 * -Physics.gravity.y * jumpHeight);
             }
         }
     }
@@ -358,7 +371,7 @@ public class Player : MonoBehaviour
 
         try
         {
-            animator.CrossFadeInFixedTime(action.name, fadeTime);
+            animator.CrossFadeInFixedTime(action.stateName, fadeTime);
             yield return null; // let the Animator begin the transition
 
             float duration = animator.GetNextAnimatorStateInfo(0).length;
