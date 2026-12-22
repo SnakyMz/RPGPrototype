@@ -1,10 +1,10 @@
-using System.Collections;
 using TMPro;
 using Unity.Cinemachine;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-public class Player : MonoBehaviour
+[RequireComponent(typeof(CharacterMotor))]
+public class PlayerBrain : MonoBehaviour
 {
     [Header("Camera Settings")]
     [SerializeField] CinemachineCamera fppCamera;

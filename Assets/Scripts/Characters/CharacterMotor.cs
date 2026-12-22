@@ -23,13 +23,12 @@ public class CharacterMotor : MonoBehaviour
 
     [Header("Parkour Settings")]
     [SerializeField] LayerMask environmentScannerMask;
-    [SerializeField] Vector3 environmentRayOffset = new Vector3(0, 0.25f, 0);
     [SerializeField] float environmentRayForwardLength = 1f;
-    [SerializeField] float environmentRayHeightLength = 5f;
     [SerializeField] ParkourActionSO[] parkourActions;
 
     // Properties
     public MotionState State { get; private set; } = MotionState.Grounded;
+    public Vector3 EnvironmentRayOffset { get; private set; }
     public bool IsCrouching { get; private set; }
     public bool IsBusy { get; private set; }
 
@@ -42,6 +41,7 @@ public class CharacterMotor : MonoBehaviour
     float verticalVelocity;
     Vector3 lookDirection;
     Vector3 swimVelocity;
+    float environmentRayHeightLength = 1f;
 
     // Hashes
     static readonly int ForwardHash = Animator.StringToHash("Forward");
@@ -55,6 +55,17 @@ public class CharacterMotor : MonoBehaviour
     {
         controller = GetComponent<CharacterController>();
         animator = GetComponent<Animator>();
+    }
+
+    void Start()
+    {
+        EnvironmentRayOffset = new Vector3(0, controller.stepOffset, 0);
+        foreach (ParkourActionSO action in parkourActions)
+        {
+            if (environmentRayHeightLength < action.maxHeight)
+                environmentRayHeightLength = action.maxHeight;
+        }
+        environmentRayHeightLength += 0.2f;
     }
 
     // State management ---------------------------------------------------------------------
@@ -285,7 +296,7 @@ public class CharacterMotor : MonoBehaviour
     bool TryParkour()
     {
         // Casting a ray from the knee height of the player
-        Vector3 rayForwardOrigin = transform.position + environmentRayOffset;
+        Vector3 rayForwardOrigin = transform.position + EnvironmentRayOffset;
         if (!Physics.Raycast(rayForwardOrigin, transform.forward, out RaycastHit hit, environmentRayForwardLength, environmentScannerMask)) return false;
 
         // Casting a ray from the top in front of the player
@@ -293,11 +304,11 @@ public class CharacterMotor : MonoBehaviour
         if (!Physics.Raycast(rayHeightOrigin, Vector3.down, out RaycastHit heightHit, environmentRayHeightLength, environmentScannerMask)) return false;
 
         Quaternion targetRotation = Quaternion.LookRotation(-hit.normal);
+        float height = heightHit.point.y - transform.position.y;
 
         // Using Scriptable Objects to use specific animation based on height of the obstacle
         foreach (ParkourActionSO parkourAction in parkourActions)
         {
-            float height = heightHit.point.y - transform.position.y;
             if (height >= parkourAction.minHeight && height < parkourAction.maxHeight)
             {
                 StartCoroutine(PlayParkourAction(parkourAction, heightHit.point, targetRotation));
