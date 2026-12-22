@@ -1045,8 +1045,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 18, y: 2.5, z: 18}
-  m_Center: {x: 0, y: -1.75, z: 0}
+  m_Size: {x: 10, y: 2.5, z: 18}
+  m_Center: {x: -4, y: -1.75, z: 0}
 --- !u!114 &128268537
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1496,7 +1496,7 @@ MonoBehaviour:
     DefaultMode: 2
   DefaultBlend:
     Style: 1
-    Time: 2
+    Time: 1
     CustomCurve:
       serializedVersion: 2
       m_Curve: []
@@ -2595,8 +2595,8 @@ Transform:
   m_GameObject: {fileID: 696196875}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 0, y: -0.5, z: 0}
-  m_LocalScale: {x: 1.9, y: 1, z: 1.9}
+  m_LocalPosition: {x: -4, y: -0.5, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1.9}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1184268849}
@@ -6232,6 +6232,7 @@ GameObject:
   - component: {fileID: 5866666019849689602}
   - component: {fileID: 5866666019849689600}
   - component: {fileID: 5866666019849689601}
+  - component: {fileID: 5866666019849689603}
   m_Layer: 0
   m_Name: Y Bot
   m_TagString: Player
@@ -7693,10 +7694,46 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 8
   interactRayOrigin: {fileID: 530242938}
+--- !u!143 &5866666019849689602
+CharacterController:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 919132148000316096}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Height: 1.7
+  m_Radius: 0.35
+  m_SlopeLimit: 45
+  m_StepOffset: 0.3
+  m_SkinWidth: 0.08
+  m_MinMoveDistance: 0.001
+  m_Center: {x: 0, y: 0.9, z: 0}
+--- !u!114 &5866666019849689603
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 919132148000316096}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 517609b0835844c438e88e2d8307919b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CharacterMotor
   moveSpeed: 4
   sprintSpeed: 8
   rotateSpeed: 10
-  swimDepth: 1.3
   jumpHeight: 1
   groundMask:
     serializedVersion: 2
@@ -7726,6 +7763,7 @@ MonoBehaviour:
     m_PreInfinity: 2
     m_PostInfinity: 2
     m_RotationOrder: 4
+  swimDepth: 1.3
   environmentScannerMask:
     serializedVersion: 2
     m_Bits: 1
@@ -7733,33 +7771,8 @@ MonoBehaviour:
   environmentRayForwardLength: 1
   environmentRayHeightLength: 5
   parkourActions:
-  - {fileID: 11400000, guid: 2781405a57d276a4b947bea9ac044097, type: 2}
   - {fileID: 11400000, guid: e98b6097af5301545b0664e639cc0018, type: 2}
---- !u!143 &5866666019849689602
-CharacterController:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 919132148000316096}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Height: 1.7
-  m_Radius: 0.35
-  m_SlopeLimit: 45
-  m_StepOffset: 0.3
-  m_SkinWidth: 0.08
-  m_MinMoveDistance: 0.001
-  m_Center: {x: 0, y: 0.9, z: 0}
+  - {fileID: 11400000, guid: 2781405a57d276a4b947bea9ac044097, type: 2}
 --- !u!4 &5901452233798980345
 Transform:
   m_ObjectHideFlags: 0
