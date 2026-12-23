@@ -26,16 +26,24 @@ public class CharacterMotor : MonoBehaviour
     [SerializeField] float environmentRayForwardLength = 1f;
     [SerializeField] ParkourActionSO[] parkourActions;
 
+    [Header("Vitals Settings")]
+    [SerializeField] float sprintAndSwimCost = 1f;
+    [SerializeField] float swimmingSprintCost = 2f;
+    [SerializeField] float dodgeCost = 4f;
+    [SerializeField] float jumpAndParkourCost = 3f;
+
     // Properties
     public MotionState State { get; private set; } = MotionState.Grounded;
     public Vector3 EnvironmentRayOffset { get; private set; }
     public bool IsCrouching { get; private set; }
+    public bool IsUnderwater { get; private set; }
     public bool IsBusy { get; private set; }
 
     // Components
     CharacterController controller;
     Animator animator;
     WaterVolume currentWater;
+    Stamina stamina;
 
     // Variables
     float verticalVelocity;
@@ -55,6 +63,7 @@ public class CharacterMotor : MonoBehaviour
     {
         controller = GetComponent<CharacterController>();
         animator = GetComponent<Animator>();
+        stamina = GetComponent<Stamina>();
     }
 
     void Start()
@@ -72,6 +81,12 @@ public class CharacterMotor : MonoBehaviour
     public void Tick(in CharacterCommands c)
     {
         UpdateState();
+        if (stamina != null)
+        {
+            stamina.Tick(Time.deltaTime);
+            stamina.RegenBlocked = IsUnderwater;
+        }
+
         if (IsBusy) return;
 
         // State Tick
@@ -180,6 +195,11 @@ public class CharacterMotor : MonoBehaviour
         }
     }
 
+    bool TryStaminaSpend(float amount)
+    {
+        return stamina == null || stamina.TrySpend(amount);
+    }
+
     // Actions ------------------------------------------------------------------------------
     // 'in' avoids copying the struct and stops the motor from changing the brain's data
     void Move(in CharacterCommands c)
@@ -189,8 +209,9 @@ public class CharacterMotor : MonoBehaviour
         Quaternion lookRotation = Quaternion.AngleAxis(c.aimYaw, Vector3.up);
         lookDirection = lookRotation * moveDirection;
 
-        // Setting speed and moving 
-        float speed = c.sprint ? sprintSpeed : moveSpeed;
+        // Setting speed and moving
+        bool sprinting = c.sprint && TryStaminaSpend(sprintAndSwimCost * Time.deltaTime);
+        float speed = sprinting ? sprintSpeed : moveSpeed;
         speed = IsCrouching ? speed / 2f : speed;
         Vector3 horizontal = lookDirection * speed;
         Vector3 vertical = Vector3.up * verticalVelocity;
@@ -200,7 +221,7 @@ public class CharacterMotor : MonoBehaviour
         Vector3 actualVelocity = controller.velocity;
         actualVelocity.y = 0;
         float freedom = lookDirection.magnitude > 0f ? Mathf.Clamp01(actualVelocity.magnitude / lookDirection.magnitude) : 1f;
-        float mult = (c.sprint ? 2f : 1f) * freedom;
+        float mult = (sprinting ? 2f : 1f) * freedom;
 
         // Playing animations
         animator.SetFloat(SideHash, c.move.x * mult, 0.1f, Time.deltaTime);
@@ -215,17 +236,30 @@ public class CharacterMotor : MonoBehaviour
 
     void Swim(in CharacterCommands c)
     {
+        // Checking underwater state
+        float headHeight = controller.center.y + controller.height * 0.5f;
+        float depth = currentWater.GetSurfaceY(transform.position) - transform.position.y;
+        IsUnderwater = depth > headHeight;
+
+        // Calculating cost and speed
+        bool moving = c.move.sqrMagnitude > 0f;
+        bool wantsSprint = c.sprint && moving && !IsUnderwater;
+        float rate = wantsSprint ? swimmingSprintCost : sprintAndSwimCost;
+        bool paid = (!moving && !IsUnderwater) || TryStaminaSpend(rate * Time.deltaTime);
+        bool sprinting = wantsSprint && paid;
+        float speed = sprinting ? sprintSpeed : moveSpeed;
+
         // Skyrim style: camera forward is NOT flattened, so pitch = dive/rise
         Vector3 forward = Quaternion.Euler(c.aimPitch, c.aimYaw, 0) * Vector3.forward;
         Vector3 right = Quaternion.AngleAxis(c.aimYaw, Vector3.up) * Vector3.right;
-        swimVelocity = (forward * c.move.y + right * c.move.x) * moveSpeed;
+        swimVelocity = (forward * c.move.y + right * c.move.x) * speed;
 
         // Don't let the player rise out of the water
         float surface = currentWater.GetSurfaceY(transform.position) - swimDepth;
         float allowedVelocity = Mathf.Max((surface - transform.position.y) / Time.deltaTime, -moveSpeed);
         swimVelocity.y = Mathf.Min(swimVelocity.y, allowedVelocity);
 
-        // Playing animations
+        // Playing movement and animations
         controller.Move(swimVelocity * Time.deltaTime);
         animator.SetFloat(ForwardHash, c.move.y, 0.1f, Time.deltaTime);
 
@@ -249,7 +283,7 @@ public class CharacterMotor : MonoBehaviour
 
     void Dodge(in CharacterCommands c)
     {
-        if (c.dodge && c.move.sqrMagnitude != 0f && !IsBusy)
+        if (c.dodge && c.move.sqrMagnitude != 0f && TryStaminaSpend(dodgeCost))
             StartCoroutine(DodgeRoutine(lookDirection));
     }
 
@@ -286,7 +320,10 @@ public class CharacterMotor : MonoBehaviour
 
     void TryJumpOrParkour(in CharacterCommands c)
     {
-        if (c.jump && !TryParkour() && State is MotionState.Grounded)
+        if (!c.jump) return;
+        if (TryParkour()) return;   // claims the press, pays inside
+
+        if (State is MotionState.Grounded && TryStaminaSpend(jumpAndParkourCost))
         {
             animator.SetTrigger(JumpHash);
             verticalVelocity = Mathf.Sqrt(2 * -Physics.gravity.y * jumpHeight);
@@ -311,6 +348,7 @@ public class CharacterMotor : MonoBehaviour
         {
             if (height >= parkourAction.minHeight && height < parkourAction.maxHeight)
             {
+                if (!TryStaminaSpend(jumpAndParkourCost)) return true;
                 StartCoroutine(PlayParkourAction(parkourAction, heightHit.point, targetRotation));
                 return true;
             }
